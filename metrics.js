@@ -172,3 +172,5 @@ export function position(txs, divs = [], navs = []) {
   return { units, cost, realized, dividends, oversold, flows, value,
     unrealized: value - cost, profit: value - cost + realized + dividends };
 }
+// กราฟหน้าเผยแพร่แบ่งเป็น 32 ไฟล์ เปิดกองเดียวจึงโหลดแค่ส่วนน้อย
+export const chartShard = id => [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 0) % 32;

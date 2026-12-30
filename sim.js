@@ -1,4 +1,4 @@
-import { indexAt } from './metrics.js';
+import { indexAt } from './metrics.js?v=my9xttk1';
 // ลงเงินตามวันและสัดส่วนเดียวกับพอร์ตจริง buys = [{ d, w }] คืนจำนวนเท่าของเงินต้น ณ วันล่าสุด ซื้อก่อนมีข้อมูลให้เริ่มวันแรกที่มี (late)
 export function replay(s, buys) {
   const total = buys.reduce((a, b) => a + b.w, 0); if (!(total > 0)) return null;
