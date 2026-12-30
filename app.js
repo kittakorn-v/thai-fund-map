@@ -610,8 +610,21 @@ async function simSection(me, real) {
   go();
 }
 
+/* ---------- เรียงตาราง: ตัวเลือกกับปุ่มสลับทิศ ใช้ร่วมกับการกดหัวตาราง ---------- */
+const LOWBEST = ['ter', 'downCapture', 'rank']; // ค่าน้อยดีกว่า เลือกครั้งแรกจึงเรียงน้อยไปมาก
+const sortBar = (cols, st, none = '') => `<span class="bar" style="margin:0"><label class="inline">เรียงตาม <select data-sort>${none ? `<option value="">${none}</option>` : ''}${cols.map(([k, n]) => `<option value="${k}" ${st.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button data-flip ${st.sort ? '' : 'disabled'} title="กดเพื่อสลับทิศการเรียง">${st.dir === 1 ? '↑ น้อยไปมาก' : '↓ มากไปน้อย'}</button></span>`;
+const sortTh = ([k, n], st) => { const on = st.sort === k; return `<th aria-sort="${on ? (st.dir === 1 ? 'ascending' : 'descending') : 'none'}"><button class="link" style="font-weight:${on ? 700 : 400}" data-o="${k}" title="${on ? (st.dir === 1 ? 'กดเพื่อเรียงมากไปน้อย' : 'กดเพื่อเรียงน้อยไปมาก') : 'กดเพื่อเรียงตาม' + n}">${n} <span class="ar">${on ? (st.dir === 1 ? '↑' : '↓') : '↕'}</span></button></th>`; };
+function bindSort(el, st, redraw) {
+  const set = k => { st.sort = k; st.dir = LOWBEST.includes(k) ? 1 : -1; }, go = q => { redraw(); $(q, el)?.focus({ preventScroll: true }); };
+  $$('[data-o]', el).forEach(b => b.onclick = () => { const k = b.dataset.o; if (st.sort === k) st.dir = -st.dir; else set(k); go(`[data-o="${k}"]`); });
+  const s = $('[data-sort]', el), f = $('[data-flip]', el);
+  if (s) s.onchange = () => { set(s.value); go('[data-sort]'); };
+  if (f) f.onclick = () => { st.dir = -st.dir; go('[data-flip]'); };
+}
+
 /* ---------- แผนที่กองคัดแล้ว ---------- */
-const P = { n: 400, min: 0, tax: 'gen', place: '', cat: '', max: 10 };
+const P = { n: 400, min: 0, tax: 'gen', place: '', cat: '', max: 10, sort: '', dir: -1 };
+const PCOLS = [['rank', 'อันดับในหมวด'], ['score', 'คะแนน'], ['cagr3', 'CAGR 3Y'], ['mdd', 'Max DD'], ['ter', 'ค่าใช้จ่าย']];
 async function planSection(me) {
   ($('#top') || main).insertAdjacentHTML($('#top') ? 'afterend' : 'beforeend', `<section id="plan"><div class="bar"><h2>แผนที่กองทุนคัดแล้ว</h2>
     <label class="inline">จำนวน <select id="pn">${[50, 100, 200, 400].map(n => `<option ${n === P.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -633,18 +646,22 @@ async function planSection(me) {
     if (P.place && !by.has(P.place)) P.place = '';
     const cats = [...new Set(list.map(x => x.f.cat))].sort((a, b) => catName(a).localeCompare(catName(b), 'th')); if (!cats.includes(P.cat)) P.cat = '';
     const shown = list.filter(x => (!P.place || x.p === P.place) && (!P.cat || x.f.cat === P.cat));
+    const pv = x => P.sort === 'score' ? x.total : P.sort === 'rank' ? x.rank : x.m[P.sort];
+    if (P.sort) shown.sort((a, b) => (pv(a) == null) - (pv(b) == null) || (pv(a) - pv(b)) * P.dir);
     const row = x => `<tr class="${mine.has(x.f.id) ? 'mine' : ''}"><td><button class="link" data-f="${x.f.id}">${esc(x.f.code)}</button>${mine.has(x.f.id) ? ' <span class="small muted">อยู่ในพอร์ต</span>' : ''}${starTag(x.f.id) && `<div>${starTag(x.f.id)}</div>`}</td><td class="l">${flag(x.f.id, true)}</td><td class="l">${esc(catName(x.f.cat))}</td><td>${x.rank}/${x.of}</td><td>${scoreCell(x.r)}</td><td>${pc(x.m.cagr3)}</td><td>${pc(x.m.mdd)}</td><td>${pc(x.m.ter)}</td></tr>`;
     box.innerHTML = `${st.partial ? `<p class="note">คำนวณยังไม่ครบ (${esc(st.partial)} กอง) แผนนี้จึงยังไม่ใช่จากทุกกอง <button class="link" id="rescan">คำนวณต่อ</button></p>` : ''}
       <div class="cards"><div><span>กองที่คัดมา</span><b>${list.length}</b></div><div><span>หมวด</span><b>${cats.length}</b></div><div><span>ประเทศและภูมิภาค</span><b>${[...by.keys()].filter(p => COORD[p]).length}</b></div><div><span>คะแนนเฉลี่ย</span><b>${nf(avg(list), 0)}</b></div></div>
       ${mapHtml(by, P.place, 'จำนวนกองที่คัดมาตามประเทศที่ลงทุนหลัก')}
       <p class="muted small">คัดเฉพาะกองที่คะแนนอยู่ครึ่งบนของหมวด แล้วหยิบอันดับสูงสุดของทุกหมวดทีละรอบ กองที่ลงทุนเหมือนกันนับครั้งเดียว ${list.length < P.n ? `มีกองผ่านเงื่อนไขเพียง ${eligible} กอง ` : ''}บางหมวดคะแนนต่ำทั้งหมวดในช่วงนี้ ถ้าต้องการเฉพาะคะแนนสูงให้ตั้งคะแนนขั้นต่ำ รายการนี้เป็นตัวเลือกให้ศึกษาต่อ ไม่ใช่ให้ซื้อทุกกอง และไม่ได้คำนึงถึงเป้าหมายหรือความเสี่ยงที่คุณรับได้</p>
       <p><label class="inline">หมวด <select id="pc"><option value="">ทุกหมวด</option>${cats.map(c => `<option value="${c}" ${c === P.cat ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></label> <span class="small muted">${shown.length} กอง คำนวณเมื่อ ${new Date(st.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</span></p>
-      <div class="scroll"><table><thead><tr><th>กองทุน</th><th class="l">ลงทุนหลักใน</th><th class="l">หมวด</th><th>อันดับในหมวด</th><th>คะแนน</th><th>CAGR 3Y</th><th>Max DD</th><th>ค่าใช้จ่าย</th></tr></thead><tbody class="grow">
+      <p>${sortBar(PCOLS, P, 'ลำดับที่คัดมา')}</p>
+      <div class="scroll"><table><thead><tr><th>กองทุน</th><th class="l">ลงทุนหลักใน</th><th class="l">หมวด</th>${PCOLS.map(c => sortTh(c, P)).join('')}</tr></thead><tbody class="grow">
       ${shown.slice(0, Math.min(P.max, FIRST)).map(row).join('') || '<tr><td colspan="8">ไม่มีกองที่ตรงตัวกรอง</td></tr>'}</tbody></table></div>
       ${moreHtml(shown.length, P.max, 'กอง')}`;
     bindMap(box, by, p => { P.place = P.place === p ? '' : p; P.max = 10; draw(); });
     $('#pc').onchange = e => { P.cat = e.target.value; P.max = 10; draw(); };
     bindMore(box, P, shown, row, 'กอง');
+    bindSort(box, P, draw);
     if ($('#rescan')) $('#rescan').onclick = work;
   };
   $('#pn').onchange = e => { P.n = Number(e.target.value); if (st?.rows) draw(); };
@@ -696,20 +713,18 @@ function viewRank(R = RALL) {
     const all = R.cat === 'all' && !W, noBench = !all && !W && !cat.categories[R.cat].bench;
     const row = (x, i) => `<tr class="${mine.has(x.id) ? 'mine' : ''}"><td>${i + 1}. ${flag(x.id)} <button class="link" data-f="${x.id}">${esc(byId.get(x.id).code)}</button>${mine.has(x.id) ? ' <span class="small muted">อยู่ในพอร์ต</span>' : ''}${dups[x.id] && size.get(dupKey(byId.get(x.id))) > 1 ? ` <button class="link small" data-same="${x.id}" title="${esc('ลงทุนใน ' + dupName(x.id))}">+ซ้ำ ${size.get(dupKey(byId.get(x.id))) - 1} กอง</button>` : ''}<div class="small muted">${W ? x.split.filter(([, v]) => v >= MINP).slice(0, 3).map(([p, v]) => PLACES[p][1] + (x.split.length > 1 ? ' ' + nf(v * 100, 0) + '%' : '')).join(', ') : PLACES[x.p][1]}${W ? '<br>' + warTag(WAR_FUND[warFund(byId.get(x.id))]) + (x.pass ? '' : '<br><span class="down">⚠ ราคาไม่ผ่านเกณฑ์สงคราม</span>') : ''}${all ? ' · ' + esc(catName(byId.get(x.id).cat)) : ''}</div></td>${COLS.map(([k, , f]) => `<td>${k === 'score' ? scoreCell(x.r) : k === 'ms' ? starTag(x.id) || '–' : f(x.m[k])}</td>`).join('')}</tr>`;
     el.innerHTML = `${R.partial ? `<p class="note">หยุดก่อนครบ คำนวณแล้ว ${R.partial} กอง อันดับนี้จึงยังไม่ใช่ของทั้งหมด</p>` : ''}${all ? '<p class="note">ข้ามหมวดเทียบกันตรง ๆ ได้ยาก กองตลาดเงินและตราสารหนี้มักได้คะแนนสูงเพราะผันผวนต่ำ และไม่ถูกหักจากตัวชี้วัดเทียบดัชนี (คะแนนที่มี *) ถ้าจะเลือกกอง ควรดูอันดับในหมวดเดียวกันประกอบ</p>' : ''}${noBench ? '<p class="note">หมวดนี้ไม่มีดัชนีเทียบที่เหมาะ คะแนนจึงไม่รวม Alpha, Information Ratio, Downside Capture, Beta และ Tracking Error</p>' : ''}
-      ${scored.length ? `${mapHtml(groups, R.place, 'จำนวนกองที่จัดอันดับได้ตามประเทศที่ลงทุน', W ? { total: scored.length, zone: zoneHtml(real, 'สัดส่วนตามทวีป (เฉลี่ยจากที่แต่ละกองลงทุนจริง)', () => '') } : {})}<p class="small muted">${W ? 'ตัวเลขข้างธงคือจำนวนกองที่ลงทุนในที่นั้นตั้งแต่ 2% ขึ้นไป กองเดียวจึงนับได้หลายประเทศ' : 'ธงคือประเทศหรือภูมิภาคที่กองลงทุนเป็นหลัก'} กดธงเพื่อดูอันดับเฉพาะที่นั้น กองที่ลงทุนทั่วโลก ตลาดเกิดใหม่ ทองคำ และน้ำมันไม่มีจุดบนแผนที่ ให้กดจากปุ่มด้านล่างแผนที่</p><div class="bar"><h3>${R.place ? `อันดับเฉพาะ: ${PLACES[R.place].join(' ')}` : 'ทุกประเทศ'} (${nf(shown.length, 0)} กอง)</h3>${wideNav}</div><div class="scroll wide"><table><thead><tr><th>กองทุน</th>${COLS.map(([k, n]) => `<th aria-sort="${R.sort === k ? (low === 1 ? 'ascending' : 'descending') : 'none'}"><button class="link" style="font-weight:${R.sort === k ? 700 : 400}" data-o="${k}" title="${R.sort === k ? (low === 1 ? 'กดเพื่อเรียงมากไปน้อย' : 'กดเพื่อเรียงน้อยไปมาก') : 'กดเพื่อเรียงตาม' + n}">${n} <span class="ar">${R.sort === k ? (low === 1 ? '↑' : '↓') : '↕'}</span></button></th>`).join('')}</tr></thead><tbody class="grow">
+      ${scored.length ? `${mapHtml(groups, R.place, 'จำนวนกองที่จัดอันดับได้ตามประเทศที่ลงทุน', W ? { total: scored.length, zone: zoneHtml(real, 'สัดส่วนตามทวีป (เฉลี่ยจากที่แต่ละกองลงทุนจริง)', () => '') } : {})}<p class="small muted">${W ? 'ตัวเลขข้างธงคือจำนวนกองที่ลงทุนในที่นั้นตั้งแต่ 2% ขึ้นไป กองเดียวจึงนับได้หลายประเทศ' : 'ธงคือประเทศหรือภูมิภาคที่กองลงทุนเป็นหลัก'} กดธงเพื่อดูอันดับเฉพาะที่นั้น กองที่ลงทุนทั่วโลก ตลาดเกิดใหม่ ทองคำ และน้ำมันไม่มีจุดบนแผนที่ ให้กดจากปุ่มด้านล่างแผนที่</p><div class="bar"><h3>${R.place ? `อันดับเฉพาะ: ${PLACES[R.place].join(' ')}` : 'ทุกประเทศ'} (${nf(shown.length, 0)} กอง)</h3>${sortBar(COLS, R)}${wideNav}</div><div class="scroll wide"><table><thead><tr><th>กองทุน</th>${COLS.map(c => sortTh(c, R)).join('')}</tr></thead><tbody class="grow">
       ${shown.slice(0, Math.min(R.max, FIRST)).map(row).join('')}</tbody></table></div>${moreHtml(shown.length, R.max, 'กอง')}` : `<p>${W && rated.length ? 'ไม่มีกองที่ผ่านเกณฑ์ราคาช่วงสงคราม ลองเอาเครื่องหมายถูกออกเพื่อดูทั้งหมด' : 'ไม่มีกองที่ข้อมูลพอให้คะแนน ลองลดช่วงคำนวณหรือเปลี่ยนตัวกรอง'}</p>`}
       <p class="small muted">จัดอันดับได้ ${scored.length} กอง ${W ? `คัดออก ${rated.length - scored.length} กองเพราะเกินจำนวนต่อประเทศ เป็นกองเดียวกันคนละชนิดหน่วย หรือราคาไม่ผ่านเกณฑ์ ` : ''}ไม่ได้ให้คะแนน ${rows.length - rated.length} กอง เพราะประวัติสั้น ข้อมูลไม่พอ หรือ NAV กระโดดผิดปกติ${R.fail ? ` ดึงข้อมูลไม่ได้หรือ NAV ไม่อัปเดต ${R.fail} กอง` : ''} ${R.uniq && useDup ? `${picked.length > scored.length ? `ซ่อนกองที่ลงทุนเหมือนกัน ${nf(picked.length - scored.length, 0)} กอง ` : ''}กด “+ซ้ำ” เพื่อดูกองอื่นในกลุ่ม` : 'กองเดียวกันอาจติดหลายอันดับเพราะมีหลายชนิดหน่วย'} เครื่องหมาย * คือคะแนนจากข้อมูลไม่ครบทุกตัว ไม่รวมชนิดหน่วยสำหรับสถาบันและกองที่ห้ามขายรายย่อย${COLS.includes(MSCOL) ? '<br>ดาว Morningstar มีเฉพาะที่ SCBAM (ประกาศเฉพาะ 4–5 ดาว) และ Eastspring ประกาศไว้ ขีด – แปลว่าไม่มีข้อมูล ไม่ได้แปลว่าได้ดาวน้อย ดาวไม่ถูกนำไปคิดคะแนน © Morningstar' : ''}</p>`;
     bindWide(el, R);
     if (scored.length) bindMap(el, groups, p => { R.place = R.place === p ? '' : p; R.max = 100; show(); });
     bindMore(el, R, shown, row, 'กอง');
-    $$('[data-o]', el).forEach(b => b.onclick = () => {
-      const k = b.dataset.o;
-      R.dir = R.sort === k ? -R.dir : ['ter', 'downCapture'].includes(k) ? 1 : -1; // กดครั้งแรกเอาค่าที่ดีขึ้นก่อน กดซ้ำสลับทิศ
-      R.sort = k; show(); $(`[data-o="${k}"]`, el)?.focus();
-    });
+    bindSort(el, R, show);
   };
   $('#rc').onchange = $('#rt').onchange = reset; if ($('#ru')) $('#ru').onchange = e => { R.uniq = e.target.checked; R.max = 100; show(); }; if (W) { $('#wp').onchange = e => { R.strict = e.target.checked; R.max = 100; show(); }; $('#wc').onchange = e => { R.cap = Number(e.target.value); R.max = 100; show(); }; }
-  $('#go').onclick = async () => {
+  const toTable = () => { const t = $('#rr .scroll')?.previousElementSibling; if (t) { t.style.scrollMarginTop = innerWidth < 1000 ? '120px' : '12px'; t.scrollIntoView({ block: 'start' }); } };
+  $('#go').onclick = async e => {
+    const jump = SNAP && e.detail !== 'auto';
     if (R.cat === 'all') {
       const me = ++run, k = key(); lock(true);
       try {
@@ -718,10 +733,10 @@ function viewRank(R = RALL) {
         const ok = new Set(list().map(f => f.id)), wm = W ? await api('war-funds') : null; if (me !== run) return;
         Object.assign(R, { rows: st.rows.filter(x => ok.has(x.id)).map(x => W ? { ...x, m: { ...x.m, ...wm[x.id] } } : x), key: k, fail: 0, max: 100, partial: st.partial || '' });
       } catch (e) { if (me === run) alertBar('จัดอันดับไม่สำเร็จ: ' + e.message); }
-      if (me === run) { lock(false); count(); show(); }
+      if (me === run) { lock(false); count(); show(); if (jump) toTable(); }
       return;
     }
-    const me = ++run, k = key(), l = list(), rows = [], stale = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); let done = 0, fail = 0, i = 0, halt = false;
+    const me = ++run, k = key(), l = list(), rows = [], stale = new Date((SNAP ? +new Date(cat.at[S.settings.years]) : Date.now()) - 30 * 864e5).toISOString().slice(0, 10); let done = 0, fail = 0, i = 0, halt = false;
     lock(true); $('#stop').onclick = () => { halt = true; };
     await Promise.all(Array.from({ length: 5 }, async () => {
       while (i < l.length && me === run && !halt) {
@@ -731,13 +746,13 @@ function viewRank(R = RALL) {
       }
     }));
     if (me !== run) return;
-    Object.assign(R, { rows, key: k, fail, max: 100, partial: done < l.length ? `${done} จาก ${l.length}` : '' }); lock(false); count(); show();
+    Object.assign(R, { rows, key: k, fail, max: 100, partial: done < l.length ? `${done} จาก ${l.length}` : '' }); lock(false); count(); show(); if (jump) toTable();
   };
   // คะแนนทุกหมวดคำนวณไว้แล้วหรือกำลังคำนวณอยู่ ก็แสดงเลยไม่ต้องกด
   const auto = async () => {
-    if (R.cat !== 'all' || (R.rows && R.key === key())) return;
+    if ((R.cat !== 'all' && !SNAP) || (R.rows && R.key === key())) return;
     const me = run, k = key();
-    try { const st = await api('scan?' + q()); if (me === run && k === key() && (SNAP || st.running || fresh(st))) $('#go').click(); } catch { /* ยังกดจัดอันดับเองได้ */ }
+    try { const st = await api('scan?' + q()); if (me === run && k === key() && (SNAP || st.running || fresh(st))) $('#go').dispatchEvent(new CustomEvent('click', { detail: 'auto' })); } catch { /* ยังกดจัดอันดับเองได้ */ }
   };
   count(); show(); auto();
 }
