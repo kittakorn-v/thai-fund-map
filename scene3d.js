@@ -1,5 +1,5 @@
 // ฉาก 3D ประจำประเภทธุรกิจ: ของชิ้นหลักหนึ่งชิ้นและของประกอบ วางบนแท่นกลม ปั้นจากรูปทรงพื้นฐานทั้งหมด
-import { Mesh } from './gl3d.js?v=mybfwyng';
+import { Mesh } from './gl3d.js?v=mybggbd4';
 const W = '#f3f6fa', G = '#8b97a6', K = '#2a3442', B = '#2f7fe0', R = '#e0483e', Y = '#f6b93b', N = '#3fae5a', O = '#f07f2e', S = '#c3ccd6', BR = '#9a6236', GL = '#7cc4ee', LT = '#ffe08a*', SK = '#f0bf98', P = '#8a5fd0', NAVY = '#1f3f73';
 const wins = (m, x, y, z, nx, ny, w, h, gx, gy, c = GL) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) m.b(x + (i - (nx - 1) / 2) * gx, y + j * gy, z, w, h, .04, (i * 7 + j * 5) % 6 === 0 ? LT : c, .01); };
 const sides = (m, d, fn) => { for (const r of [0, 1, 2, 3]) m.at(0, 0, 0, { ry: r * Math.PI / 2 }, q => fn(q, d)); };

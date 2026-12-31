@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=mybfwyng';
-import { CRITERIA, score } from './scoring.js?v=mybfwyng';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybfwyng';
-import { pickPlan } from './plan.js?v=mybfwyng';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybfwyng';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybfwyng';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybfwyng';
-import { FACTORS, grahamOf, smoothAt } from './value.js?v=mybfwyng';
-import { BUSINESS } from './business.js?v=mybfwyng';
-import { View } from './gl3d.js?v=mybfwyng';
-import { sceneMesh } from './scene3d.js?v=mybfwyng';
-import { openGlobe } from './globe3d.js?v=mybfwyng';
-import { simItems, simList, simYield } from './sim.js?v=mybfwyng';
+import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=mybggbd4';
+import { CRITERIA, score } from './scoring.js?v=mybggbd4';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybggbd4';
+import { pickPlan } from './plan.js?v=mybggbd4';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybggbd4';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybggbd4';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybggbd4';
+import { FACTORS, grahamOf, smoothAt } from './value.js?v=mybggbd4';
+import { BUSINESS } from './business.js?v=mybggbd4';
+import { View } from './gl3d.js?v=mybggbd4';
+import { sceneMesh } from './scene3d.js?v=mybggbd4';
+import { openGlobe } from './globe3d.js?v=mybggbd4';
+import { simItems, simList, simYield } from './sim.js?v=mybggbd4';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybfwyng').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybggbd4').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -42,11 +42,11 @@ async function snapApi(path, opt) {
   if (p === 'mylist') return [];
   if (p === 'stocks') {
     const [m, base, by] = await Promise.all([file('meta.json'), file('stocks.json'), file(`stocks-${y}y.json`)]), ks = GROUPS.flatMap(g => g.items.map(i => i[0]));
-    return { running: false, at: m.stocksAt, missing: [], error: '', n: base.length, rows: base.map((x, i) => ({ ...x, m: by[i][0], sp: Object.fromEntries(ks.map((k, j) => [k, by[i][1][j]]).filter(e => e[1] != null)) })) };
+    return { running: false, at: m.stocksAt, fx: m.stocksFx, missing: [], error: '', n: base.length, rows: base.map((x, i) => ({ ...x, m: by[i][0], sp: Object.fromEntries(ks.map((k, j) => [k, by[i][1][j]]).filter(e => e[1] != null)) })) };
   }
   if (p === 'stock-value' || p === 'stock-price') {
     const id = u.searchParams.get('id'), f = await file(`stock-charts-${chartShard(id, 64)}.json`), x = f.s[id], line = l => l ? f.d[l[0]].map((d, i) => ({ d, v: l[1][i] })) : null;
-    return p === 'stock-price' ? { s: line(x?.s) } : { p: line(x?.p), fair: (x?.f || []).map(([d, v]) => ({ d, v })) };
+    return p === 'stock-price' ? { s: line(x?.s) } : { p: line(x?.p), fair: (x?.f || []).map(([d, v]) => ({ d, v })), gr: (x?.g || []).map(([d, v]) => ({ d, v })) };
   }
   const [meta, rows] = await Promise.all([file('meta.json'), file(`scores-${y}y.json`)]);
   if (p === 'scan') return { running: false, done: rows.length, total: rows.length, at: meta.at[y], partial: '', rows };
@@ -592,7 +592,7 @@ async function simSection(me, real) {
   // แต่ละโหมดคืนรายการที่เรียงตามความน่าเลือกแล้ว
   const load = async () => {
     if (SNAP) { const { rows } = await api('scan?' + q({ rows: 1 })); for (const x of rows) if (x.reg) regs.set(x.id, x.reg); data = new Map(rows.map(x => [x.id, x.m])); return; }
-    const [fs, ys, wf, ks] = await Promise.all([api('scan?' + q({ rows: 1 })), api('yields'), api('war-funds'), api('stocks?' + q({ rows: 1 }))]);
+    const [fs, ys, wf, ks] = await Promise.all([api('scan?' + q({ rows: 1 })), api('yields'), api('war-funds'), api('stocks?' + q({ rows: 1 }))]); if (ks.fx) FXR = ks.fx;
     for (const x of fs.rows) if (x.reg) regs.set(x.id, x.reg);
     data = simItems({ funds: fs.rows, stocks: ks.rows, scores: scoreStocks(ks.rows, weightsOf()), yields: ys, war: wf, fundOf: i => byId.get(i), catName, warFund, place: f => place(f).p, key: dupKey, rate });
   };
@@ -826,6 +826,10 @@ const loadMine = async () => { if (mylist) return; try { mylist = await api('myl
 const usd = x => x == null ? '–' : (x < 0 ? '-' : '') + '$' + (Math.abs(x) >= 1e12 ? nf(Math.abs(x) / 1e12, 2) + ' ล้านล้าน' : Math.abs(x) >= 1e9 ? nf(Math.abs(x) / 1e9, 1) + ' พันล้าน' : nf(Math.abs(x) / 1e6, 0) + ' ล้าน');
 const techCell = (v, cut) => v == null ? '–' : `<span class="${v >= 60 ? 'up' : v < 50 ? 'down' : ''}">${v >= 60 ? '▲' : v < 50 ? '▼' : '–'} ${nf(v, 0)}</span>${cut >= .5 ? `<div class="small muted">หัก ${nf(cut, 0)}</div>` : ''}`;
 const loss = f => (v, x) => x.eps <= 0 ? '<span class="down">ขาดทุน</span>' : f(v);
+// อัตราแลกเปลี่ยนเป็นบาท เช่น 1 TWD (ดอลลาร์ไต้หวันใหม่) ≈ 1.03 บาท สกุลที่ค่าน้อยแสดงต่อ 100 หรือ 1,000 หน่วย
+let FXR = {}; const SUBCUR = { GBX: ['GBP', 100], ILA: ['ILS', 100], ZAC: ['ZAR', 100], KWF: ['KWD', 1000] }, curName = c => { try { return new Intl.DisplayNames('th', { type: 'currency' }).of(c); } catch { return c; } };
+const fxText = cur => { const [c, u] = SUBCUR[cur] || [cur, 1], r = FXR[c]; if (!(r > 0) || c === 'THB' || c === 'USD') return ''; const n = [1, 100, 1000, 10000].find(k => r * k >= 1) || 10000; return `${nf(n, 0)} ${c} (${curName(c)}) ≈ ${nf(r * n)} บาท${u > 1 ? ` · 1 ${c} = ${nf(u, 0)} ${cur}` : ''}`; };
+const usdText = () => FXR.USD > 0 ? `1$ ≈ ${nf(FXR.USD)} บาท` : '', inBaht = (v, cur) => { const [c, u] = SUBCUR[cur] || [cur, 1], r = FXR[c]; return c !== 'THB' && r > 0 && v > 0 ? `<div class="small muted" style="font-size:13px;font-weight:400">≈ ${nf(v / u * r)} บาท</div>` : ''; };
 const p0 = x => pc(x, 1), neg = f => v => v < 0 ? '<span class="muted">ติดลบ</span>' : f(v);
 // [คีย์, หัวข้อ, รูปแบบ, ทิศที่ดี, คำอธิบาย]
 const SCOLS = [['score', 'คะแนนรวม', null, -1, 'คะแนนพื้นฐานและผลตอบแทนตามน้ำหนัก หักด้วยกราฟที่ไม่ดี'], ['fund', 'Fundamental', v => nf(v, 0), -1, 'คะแนนจากงบการเงิน: คุณภาพ การเติบโต ความถูกแพง และฐานะการเงิน'], ['biz', 'คะแนนธุรกิจ', v => v == null ? '–' : `<b class="${v >= 7 ? 'up' : v < 4 ? 'down' : ''}">${nf(v, 1)}</b><span class="small muted">/10</span>`, -1, 'คุณภาพธุรกิจ 0 ถึง 10 จากงบย้อนหลังสูงสุด 10 ปี เว็บนี้คำนวณเองตามแนวคิดเดียวกับ Jitta Score ไม่ใช่ค่าจริงของ Jitta และไม่นำไปรวมในคะแนนรวม'], ['tech', 'Technical', (v, x) => techCell(v, x.r.cut), -1, 'คะแนนจากกราฟรายวัน ต่ำกว่า 50 จะถูกหักจากคะแนนรวม'], ['pe', 'P/E', loss(v => nf(v, 1)), 1, 'ราคาต่อกำไรต่อหุ้น 12 เดือนล่าสุด ยิ่งต่ำยิ่งถูก'], ['peg', 'PEG', (v, x) => x.eps <= 0 ? '–' : x.epsG <= 0 ? '<span class="muted">กำไรลด</span>' : nf(v), 1, 'P/E หารด้วยอัตราโตของ EPS ต่ำกว่า 1 มักถือว่าไม่แพงเทียบการเติบโต'],
@@ -851,7 +855,7 @@ async function viewStocks(K = KALL) {
       <ul class="small muted">${GROUPS.map(g => `<li>${g.n} ${weightsOf()[g.k]}%: ${g.items.map(i => i[2]).join(', ')}</li>`).join('')}<li>Technical: ${TECH.map(t => `${t[0]} ${t[1]}`).join(', ')}</li></ul></details><div id="sb"><p class="muted">กำลังโหลด…</p></div></section>`;
   let rows = [];
   const rate = () => { const r = SNAP ? K.st.rows.map(x => totalOf(x, x.sp, weightsOf())) : scoreStocks(K.st.rows, weightsOf()); rows = K.st.rows.map((x, i) => ({ ...x, r: r[i] })); };
-  const status = s => { if (!alive()) return; $('#su').disabled = s.running; $('#sp').innerHTML = s.running ? `${s.phase} <progress max="${s.total || 1}" value="${s.done}"></progress> ${s.done}/${s.total}` : s.at ? `ข้อมูล ${new Date(s.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}` : ''; };
+  const status = s => { if (!alive()) return; $('#su').disabled = s.running; $('#sp').innerHTML = s.running ? `${s.phase} <progress max="${s.total || 1}" value="${s.done}"></progress> ${s.done}/${s.total}` : s.at ? `ข้อมูล ${new Date(s.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}${usdText() ? ' · ' + usdText() : ''}` : ''; };
   const listNote = () => {
     const l = mylist.filter(x => K.list === 'all' || x.t === K.list), have = new Set(rows.map(x => x.id)), no = l.filter(x => !have.has(x.id)), chg = l.filter(x => x.note && have.has(x.id)), code = id => esc(id.split(':')[1]);
     return `<p class="small muted">จากรายการ ${nf(l.length, 0)} ตัว มีข้อมูล ${nf(l.length - no.length, 0)} ตัว${no.length ? ` ไม่พบ ${no.length} ตัว: ${no.map(x => esc(x.s)).join(', ')}` : ''}</p>${chg.length ? `<details class="small muted"><summary>ใช้รหัสอื่นแทน ${chg.length} ตัว</summary>${chg.map(x => `${esc(x.s)} → ${code(x.id)} (${x.note === 'same' ? 'บริษัทเดียวกัน คนละตลาดหรือคนละชนิดหุ้น' : 'เปลี่ยนรหัสหรือควบรวม'})`).join('<br>')}</details>` : ''}`;
@@ -881,7 +885,7 @@ async function viewStocks(K = KALL) {
     bindMore(el, K, shown, row, 'หุ้น');
     bindSort(el, K, draw);
   };
-  const load = async () => { const s = await api('stocks?' + q({ rows: 1 })); if (!alive()) return; K.st = s; K.key = q().toString(); status(s); if (s.rows.length) { rate(); draw(); } };
+  const load = async () => { const s = await api('stocks?' + q({ rows: 1 })); if (!alive()) return; K.st = s; if (s.fx) FXR = s.fx; K.key = q().toString(); status(s); if (s.rows.length) { rate(); draw(); } };
   const work = async start => {
     try {
       let s = start ? await post('stocks?' + q(), {}) : await api('stocks?' + q());
@@ -932,24 +936,24 @@ async function stockDialog(x) {
   const f = (n, v, d = '') => `<div><span title="${esc(d)}">${n}</span><b>${v}</b></div>`;
   dlg.className = '';
   dlg.innerHTML = `<div class="bar"><h2>${PLACES[x.c][0]} ${esc(x.code)}</h2><a href="${esc(tv)}" target="_blank" rel="noopener noreferrer">ดูใน TradingView</a>${jittaLink(x)}<button id="cl">ปิด</button></div>
-    <p class="muted">${esc(x.name)}<br>${PLACES[x.c][1]} · ${SECTORS[x.sec] || ''}${x.ind ? ' · ' + esc(x.ind) : ''}<br>งบล่าสุดถึง ${x.fy ? th(new Date(x.fy * 1000).toISOString().slice(0, 10)) : '–'} ตัวเลขงบเป็น 12 เดือนล่าสุด หน่วยดอลลาร์สหรัฐ</p>
+    <p class="muted">${esc(x.name)}<br>${PLACES[x.c][1]} · ${SECTORS[x.sec] || ''}${x.ind ? ' · ' + esc(x.ind) : ''}<br>งบล่าสุดถึง ${x.fy ? th(new Date(x.fy * 1000).toISOString().slice(0, 10)) : '–'} ตัวเลขงบเป็น 12 เดือนล่าสุด หน่วยดอลลาร์สหรัฐ ($)${usdText() ? `<br><span id="fxr">อัตราแลกเปลี่ยน: ${[fxText(x.cur), usdText()].filter(Boolean).join(' · ')}</span>` : ''}</p>
     ${bizPic(x)}
     <h3>ผลตอบแทน</h3><div class="stats" id="sroi">${f('ROI 1 ปี', sg(sval(x, 'roi'), p0))}${f('ROIC', p0(x.roic))}${f('ROE', p0(x.roe))}${f('Dividend Yield', p0(x.dy))}</div>
     <p class="small muted" style="margin:6px 0 20px">ROI = ถือหุ้นนี้มา 1 ปีได้กำไรเท่าไร คิดเป็นบาท${x.m?.rough ? 'จากราคาอย่างเดียว ไม่รวมปันผล' : 'รวมปันผล'} · ROIC = กำไรต่อเงินลงทุนทั้งหมดของบริษัทรวมหนี้ · ROE = กำไรต่อเงินของผู้ถือหุ้น · Dividend Yield = ปันผลต่อปีเทียบราคา</p>
     ${x.weak ? '<p class="note">ค่าเงินของประเทศนี้อ่อนลงเกิน 15% ใน 1 ปี การเติบโตในสกุลท้องถิ่นจึงดูสูงเกินจริง ระบบไม่นำไปคิดคะแนน</p>' : ''}${x.m?.sharpe == null ? `<p class="note">${!x.m || x.m.rough ? 'ไม่มีราคาย้อนหลังที่เชื่อถือได้' : `ประวัติราคาไม่ถึง ${S.settings.years} ปี`} จึงไม่มีตัวชี้วัดความเสี่ยง ระบบใส่ค่ากลาง 50 ในหมวดผลตอบแทนแทน</p>` : ''}${x.eps > 0 && x.epsG > 1 ? '<p class="note">EPS โตเกิน 100% มักเป็นการฟื้นจากปีที่กำไรต่ำหรือมีกำไรพิเศษ P/E และ PEG อาจดูถูกเกินจริง ระบบไม่นำ PEG ไปคิดคะแนน</p>' : ''}
-    <div class="stats" style="margin-bottom:20px"><div class="hero"><span>คะแนนรวมจาก 100</span><b>${r.total == null ? '–' : nf(r.total, 1)}</b></div>${f('Fundamental', nf(r.fund, 0), 'คะแนนจากงบการเงิน')}${f('คะแนนธุรกิจ', bizText(x.biz), 'คุณภาพธุรกิจจากงบย้อนหลัง เว็บนี้คำนวณเอง ไม่ใช่ Jitta Score จริง')}${f('Technical', techCell(r.tech.total, 0), 'คะแนนจากกราฟรายวัน')}${f('ก่อนหักกราฟ', nf(r.base, 1))}${f('หักเพราะกราฟ', r.cut > 0 ? `<span class="down">-${nf(r.cut, 1)}</span>` : '0')}${f('ราคา', `${nf(x.px)} ${esc(x.cur)}`)}${f('ราคาประเมิน', x.fair ? `${nf(x.fair)} ${esc(x.cur)}` : 'ประเมินไม่ได้', fairNote)}${x.fair ? f('ราคาเทียบราคาประเมิน', fairGap(x.px / x.fair - 1)) : ''}${f('EPS', x.eps == null ? '–' : '$' + nf(x.eps))}${f('EBITDA', usd(x.ebitda))}${f('รายได้', usd(x.rev))}${f('กำไรสุทธิ', usd(x.ni))}${f('กระแสเงินสดอิสระ', usd(x.fcf))}${f('หนี้สุทธิ', usd(x.nd), 'ติดลบแปลว่าเงินสดมากกว่าหนี้')}${f('มูลค่าบริษัท', usd(x.cap))}${x.m?.warE != null ? f('ช่วงสู้รบ', sg(x.m.warE, p0), '28 ก.พ. ถึง 3 เม.ย. 2569') : ''}${x.m?.war != null ? f('ตั้งแต่สงครามเริ่ม', sg(x.m.war, p0), 'เป็นบาทรวมปันผล ตั้งแต่ก่อน 28 ก.พ. 2569') : ''}${f('P/S', nf(x.ps))}${f('อัตรากำไรขั้นต้น', p0(x.gm))}</div>
+    <div class="stats" style="margin-bottom:20px"><div class="hero"><span>คะแนนรวมจาก 100</span><b>${r.total == null ? '–' : nf(r.total, 1)}</b></div>${f('Fundamental', nf(r.fund, 0), 'คะแนนจากงบการเงิน')}${f('คะแนนธุรกิจ', bizText(x.biz), 'คุณภาพธุรกิจจากงบย้อนหลัง เว็บนี้คำนวณเอง ไม่ใช่ Jitta Score จริง')}${f('Technical', techCell(r.tech.total, 0), 'คะแนนจากกราฟรายวัน')}${f('ก่อนหักกราฟ', nf(r.base, 1))}${f('หักเพราะกราฟ', r.cut > 0 ? `<span class="down">-${nf(r.cut, 1)}</span>` : '0')}${f('ราคา', `${nf(x.px)} ${esc(x.cur)}${inBaht(x.px, x.cur)}`)}${f('ราคาประเมิน', x.fair ? `${nf(x.fair)} ${esc(x.cur)}${inBaht(x.fair, x.cur)}` : 'ประเมินไม่ได้', fairNote)}${x.fair ? f('ราคาเทียบราคาประเมิน', fairGap(x.px / x.fair - 1)) : ''}${f('EPS', x.eps == null ? '–' : '$' + nf(x.eps))}${f('EBITDA', usd(x.ebitda))}${f('รายได้', usd(x.rev))}${f('กำไรสุทธิ', usd(x.ni))}${f('กระแสเงินสดอิสระ', usd(x.fcf))}${f('หนี้สุทธิ', usd(x.nd), 'ติดลบแปลว่าเงินสดมากกว่าหนี้')}${f('มูลค่าบริษัท', usd(x.cap))}${x.m?.warE != null ? f('ช่วงสู้รบ', sg(x.m.warE, p0), '28 ก.พ. ถึง 3 เม.ย. 2569') : ''}${x.m?.war != null ? f('ตั้งแต่สงครามเริ่ม', sg(x.m.war, p0), 'เป็นบาทรวมปันผล ตั้งแต่ก่อน 28 ก.พ. 2569') : ''}${f('P/S', nf(x.ps))}${f('อัตรากำไรขั้นต้น', p0(x.gm))}</div>
     ${facHtml(x.fac)}<div class="two">${GROUPS.map(g => `<div><h3>${g.n} <span class="muted small">${r.groups[g.k] == null ? 'ไม่คิดคะแนน' : nf(r.groups[g.k], 0) + ' คะแนน'}</span></h3><table><thead><tr><th>ตัวชี้วัด</th><th>ค่า</th><th>คะแนน</th></tr></thead><tbody>${g.items.map(([k, , n]) => `<tr><td>${n}</td><td>${show(k)}</td><td>${r.parts[k] == null ? '–' : nf(r.parts[k], 0)}</td></tr>`).join('')}</tbody></table></div>`).join('')}<div><h3>Technical <span class="muted small">${r.tech.total == null ? 'ข้อมูลไม่พอ' : nf(r.tech.total, 0) + ' คะแนน'}</span></h3><table><thead><tr><th>สัญญาณ</th><th>ค่า</th><th>ได้/เต็ม</th></tr></thead><tbody>${TECH.map(([n, m, , val], i) => { const v = val(x), p = r.tech.parts[i]; return `<tr><td>${n}</td><td>${v ? [v.n != null ? nf(v.n, 0) : '', v.pct != null ? sg(v.pct, p0) : '', v.text || ''].filter(Boolean).join(' ') : '–'}</td><td>${p == null ? '–' : `${nf(p, 0)}/${m}`}</td></tr>`; }).join('')}</tbody></table></div></div><div id="sg"></div>`;
   if (!dlg.open) dlg.showModal(); bizShow(x); $('#cl').onclick = () => dlg.close();
   const el = $('#sg');
   const vl = document.createElement('div'); el.before(vl);
-  api('stock-value?id=' + encodeURIComponent(x.id)).then(({ p, fair }) => {
+  api('stock-value?id=' + encodeURIComponent(x.id)).then(({ p, fair, gr }) => {
     if (!vl.isConnected || !p?.length) return;
-    const g = grahamOf(x), half = new Date(Date.parse(p.at(-1).d) - 182 * 864e5).toISOString().slice(0, 10), em = emaDays(p); // Graham มีแค่ค่าปัจจุบัน จึงวาดเฉพาะครึ่งปีล่าสุด
-    const at = smoothAt(fair), l = p.map((w, i) => ({ d: w.d, a: w.v, b: at(w.d), c: em[i], e: w.d >= half ? g : null }));
+    const g = grahamOf(x), half = new Date(Date.parse(p.at(-1).d) - 182 * 864e5).toISOString().slice(0, 10), em = emaDays(p); // ไม่มีงบย้อนหลัง: Graham มีแค่ค่าปัจจุบัน จึงวาดเฉพาะครึ่งปีล่าสุด
+    const at = smoothAt(fair), gl = gr?.length ? smoothAt(gr) : d => d >= half ? g : null, l = p.map((w, i) => ({ d: w.d, a: w.v, b: at(w.d), c: em[i], e: gl(w.d) }));
     const S4 = [['a', 'ราคาจริง', 'var(--c1)', x.px], ['b', 'คิดแบบ Jitta Line', 'var(--up)', x.fair, '7 5', 'คืนทุนใน 10 ปี เว็บนี้คำนวณเอง ไม่ใช่ค่าจริงของ Jitta'], ['c', 'EMA 100', 'var(--c2)', em.at(-1), '', 'แนวโน้มราคาเฉลี่ย 100 วันทำการ ไม่ใช่ราคาประเมิน คิดจากราคารายสัปดาห์ จึงต่างจากกราฟรายวันได้เล็กน้อย'], ['e', 'สูตร Graham', 'var(--c3)', g, '12 4 3 4', 'จากกำไรและมูลค่าทางบัญชีต่อหุ้น มักต่ำเกินจริงในหุ้นเทคโนโลยีและหุ้นโตเร็ว']];
     vl.innerHTML = `<h3 style="margin-top:22px">ราคาจริงเทียบราคาประเมิน (${esc(x.cur)})</h3><div id="svc"></div>
       <div class="scroll"><table><thead><tr><th>เส้น</th><th>ราคา</th><th>ราคาจริงเทียบเส้นนี้</th></tr></thead><tbody>${S4.map(([k, n, c, v, dash, d]) => `<tr><td><i class="key${dash ? ' dash' : ''}" style="--k:${c}"></i>${n}${d ? `<div class="small muted">${d}</div>` : ''}</td><td><b>${v ? nf(v) : 'ไม่มีข้อมูล'}</b></td><td>${!d ? '' : k === 'c' && v ? `<span class="${x.px < v ? 'down' : 'up'}">${x.px < v ? 'ต่ำกว่า' : 'สูงกว่า'} ${pc(Math.abs(x.px / v - 1), 0)}</span>` : fairGap(v ? x.px / v - 1 : null)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small muted">${fairNote} เส้นประสีเขียวมีค่าจริงปีละ 1 จุดเมื่องบปีออก และอีก 1 จุดจากงบ 12 เดือนล่าสุด ระหว่างจุดลากโค้งเชื่อมให้ดูง่าย จึงไม่ใช่ค่าที่รู้ได้ในวันนั้น หลังงบล่าสุดใช้ค่าเดิม เส้น Graham เป็นค่าปัจจุบัน จึงวาดเฉพาะ 6 เดือนล่าสุด</p>`;
+      <p class="small muted">${fairNote} เส้นประสีเขียวมีค่าจริงปีละ 1 จุดเมื่องบปีออก และอีก 1 จุดจากงบ 12 เดือนล่าสุด ระหว่างจุดลากโค้งเชื่อมให้ดูง่าย จึงไม่ใช่ค่าที่รู้ได้ในวันนั้น หลังงบล่าสุดใช้ค่าเดิม ${gr?.length ? 'เส้น Graham ลากโค้งแบบเดียวกันจากงบย้อนหลังราว 4 ปี ช่วงที่ขาดทุนคิดไม่ได้จึงเว้นว่าง' : 'หุ้นนี้ไม่มีงบย้อนหลังพอ เส้น Graham จึงเป็นค่าปัจจุบัน วาดเฉพาะ 6 เดือนล่าสุด'}</p>`;
     lineChart($('#svc'), l, S4.filter(([k]) => l.some(w => w[k] != null)).map(([k, n, c, v, dash]) => ({ k, n: `${n}${v ? ' ' + nf(v) : ''}`, c, dash })), { h: 280, fmt: (v, n = 0) => nf(v, Math.abs(v) < 10 ? 2 : n) });
   }).catch(() => {});
   try {

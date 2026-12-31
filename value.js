@@ -87,3 +87,19 @@ export function factorsOf(h, x, finance) {
 }
 // สูตรของ Benjamin Graham: ราคา = รากที่สองของ (22.5 x กำไรต่อหุ้น x มูลค่าทางบัญชีต่อหุ้น) ใช้ P/E และ P/B จึงได้สกุลเดียวกับราคา ขาดทุนหรือทุนติดลบใช้ไม่ได้
 export const grahamOf = x => x.px > 0 && x.pe > 0 && x.pb > 0 && !(x.eps <= 0) ? x.px * Math.sqrt(22.5 / (x.pe * x.pb)) : null;
+// เส้น Graham ย้อนหลัง [{ d, v }] eqs = [{ d, ni, eq, cur }] กำไรและส่วนของผู้ถือหุ้นรายปี มูลค่าทางบัญชีต่อหุ้น = EPS x (ส่วนของผู้ถือหุ้น / กำไร) จึงไม่ขึ้นกับสกุลเงินและการแตกพาร์
+// x = { heps, hni, fyEnd, fy, cur } heps, hni ใหม่ไปเก่า unit = จำนวนหน่วยราคาต่อ 1 หน่วยเงินของ EPS last = ค่าปัจจุบันจากงบล่าสุด
+export function grahamHistory(x, eqs, unit, last, now = Date.now()) {
+  const out = [], day = 864e5; if (!x.fyEnd || !eqs?.length) return out;
+  for (const e of [...eqs].sort((a, b) => a.d < b.d ? -1 : 1)) {
+    const t = Date.parse(e.d), i = Math.round((x.fyEnd * 1000 - t) / (365.25 * day)), end = new Date(x.fyEnd * 1000); if (i < 0) continue;
+    end.setUTCFullYear(end.getUTCFullYear() - i); if (Math.abs(end - t) > 45 * day || t + 90 * day > now) continue;
+    const eps = x.heps?.[i], ni = x.hni?.[i]; if (!Number.isFinite(eps) || !Number.isFinite(e.ni) || !Number.isFinite(e.eq)) continue;
+    if (e.cur === x.cur && ni && !(e.ni / ni > .75 && e.ni / ni < 1.33)) continue; // สองแหล่งไม่ตรงกัน ไม่ใช้
+    const v = eps > 0 && e.ni > 0 && e.eq > 0 ? eps * unit * Math.sqrt(22.5 * e.eq / e.ni) : null; if (last > 0 && v > 20 * last) continue; // มักมาจากรวมพาร์หรือควบรวมที่ต้นทางไม่ปรับย้อนหลัง
+    out.push({ d: new Date(t + 90 * day).toISOString().slice(0, 10), v });
+  }
+  if (!out.length) return out;
+  const d = new Date(Math.min((x.fy - x.fyEnd > 45 * 86400 ? x.fy + 60 * 86400 : x.fyEnd + 90 * 86400) * 1000, now)).toISOString().slice(0, 10); while (out.length && out.at(-1).d >= d) out.pop();
+  out.push({ d, v: last }); return out;
+}

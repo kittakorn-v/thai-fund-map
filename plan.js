@@ -1,4 +1,4 @@
-import { MISC, taxOf, baseName } from './classify.js?v=mybfwyng';
+import { MISC, taxOf, baseName } from './classify.js?v=mybggbd4';
 // คัดกองแบบกระจาย: ตัดกองซ้ำ แล้ววนหยิบกองคะแนนสูงสุดที่เหลือของแต่ละหมวดทีละกองจนครบ
 // เลือกเฉพาะกองครึ่งบนของหมวด (และไม่ต่ำกว่า min ถ้ากำหนด) จึงอาจได้น้อยกว่า n
 // items = [{ f: กอง, total: คะแนน, key: กลุ่มกองที่ลงทุนซ้ำกัน (ไม่ใส่ก็ได้) }]
