@@ -61,25 +61,31 @@ export function scoreStocks(rows, weights = defaultWeights()) {
   for (const a of pools.values()) a.sort((p, q) => p - q);
   const below = (a, v, eq) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v || (eq && a[m] === v)) lo = m + 1; else hi = m; } return lo; };
   return rows.map(x => {
-    let sum = 0, tw = 0, have = 0, all = 0; const groups = {}, parts = {};
-    for (const g of GROUPS) {
-      let s = 0, w = 0, iw = 0; const gw = Math.max(0, Number(weights[g.k]) || 0);
-      for (const [k, kw, , dir] of g.items) {
-        iw += kw; const v = valueOf(x, k); if (v === null) continue;
-        let p = 0;
-        if (v !== WORST) { const a = pools.get(key(x, g.k, k)); if (a.length < 10) continue; p = (below(a, v) + below(a, v, true)) / 2 / a.length * 100; if (dir < 0) p = 100 - p; }
-        parts[k] = p; s += p * kw; w += kw;
-      }
-      all += gw; have += gw * w / iw;
-      // ไม่มีข้อมูลความเสี่ยง: ให้ค่ากลาง 50 ไม่เช่นนั้นจะได้เปรียบหุ้นที่ถูกวัดความเสี่ยงจริง
-      if (!w && g.k === 'ret') { sum += 50 * gw; tw += gw; }
-      if (w) { groups[g.k] = s / w; sum += groups[g.k] * gw; tw += gw; }
+    const parts = {};
+    for (const g of GROUPS) for (const [k, , , dir] of g.items) {
+      const v = valueOf(x, k); if (v === null) continue;
+      let p = 0;
+      if (v !== WORST) { const a = pools.get(key(x, g.k, k)); if (a.length < 10) continue; p = (below(a, v) + below(a, v, true)) / 2 / a.length * 100; if (dir < 0) p = 100 - p; }
+      parts[k] = p;
     }
-    const coverage = all ? have / all : 0;
-    // พื้นฐาน = ทุกหมวดงบ ไม่รวมผลตอบแทน, เทคนิคต่ำกว่า 50 หักจากคะแนนรวมตามสัดส่วน สูงกว่า 50 ไม่บวกเพิ่ม
-    let fs = 0, fw = 0; for (const g of GROUPS) if (g.k !== 'ret' && groups[g.k] != null) { const gw = Math.max(0, Number(weights[g.k]) || 0); fs += groups[g.k] * gw; fw += gw; }
-    const tech = techScore(x), base = coverage < .6 || !tw ? null : sum / tw;
-    const cut = base == null || tech.total == null || tech.total >= 50 ? 0 : Math.min(base, (50 - tech.total) / 50 * Math.max(0, Number(weights.pen) || 0));
-    return { total: base == null ? null : base - cut, base, cut, fund: base == null || !fw ? null : fs / fw, tech, coverage, groups, parts };
+    return totalOf(x, parts, weights);
   });
+}
+// รวมคะแนนรายตัวชี้วัด (parts) เป็นคะแนนรวมตามน้ำหนัก
+export function totalOf(x, parts, weights = defaultWeights()) {
+  let sum = 0, tw = 0, have = 0, all = 0; const groups = {};
+  for (const g of GROUPS) {
+    let s = 0, w = 0, iw = 0; const gw = Math.max(0, Number(weights[g.k]) || 0);
+    for (const [k, kw] of g.items) { iw += kw; if (parts[k] == null) continue; s += parts[k] * kw; w += kw; }
+    all += gw; have += gw * w / iw;
+    // ไม่มีข้อมูลความเสี่ยง: ให้ค่ากลาง 50 ไม่เช่นนั้นจะได้เปรียบหุ้นที่ถูกวัดความเสี่ยงจริง
+    if (!w && g.k === 'ret') { sum += 50 * gw; tw += gw; }
+    if (w) { groups[g.k] = s / w; sum += groups[g.k] * gw; tw += gw; }
+  }
+  const coverage = all ? have / all : 0;
+  // พื้นฐาน = ทุกหมวดงบ ไม่รวมผลตอบแทน, เทคนิคต่ำกว่า 50 หักจากคะแนนรวมตามสัดส่วน สูงกว่า 50 ไม่บวกเพิ่ม
+  let fs = 0, fw = 0; for (const g of GROUPS) if (g.k !== 'ret' && groups[g.k] != null) { const gw = Math.max(0, Number(weights[g.k]) || 0); fs += groups[g.k] * gw; fw += gw; }
+  const tech = techScore(x), base = coverage < .6 || !tw ? null : sum / tw;
+  const cut = base == null || tech.total == null || tech.total >= 50 ? 0 : Math.min(base, (50 - tech.total) / 50 * Math.max(0, Number(weights.pen) || 0));
+  return { total: base == null ? null : base - cut, base, cut, fund: base == null || !fw ? null : fs / fw, tech, coverage, groups, parts };
 }

@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard } from './metrics.js?v=mybdht2w';
-import { CRITERIA, score } from './scoring.js?v=mybdht2w';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybdht2w';
-import { pickPlan } from './plan.js?v=mybdht2w';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybdht2w';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks } from './stocks.js?v=mybdht2w';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybdht2w';
-import { FACTORS, grahamOf } from './value.js?v=mybdht2w';
-import { BUSINESS } from './business.js?v=mybdht2w';
-import { View } from './gl3d.js?v=mybdht2w';
-import { sceneMesh } from './scene3d.js?v=mybdht2w';
-import { openGlobe } from './globe3d.js?v=mybdht2w';
-import { simItems, simList, simYield } from './sim.js?v=mybdht2w';
+import { position, xirr, indexAt, chartShard } from './metrics.js?v=mybemwsu';
+import { CRITERIA, score } from './scoring.js?v=mybemwsu';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybemwsu';
+import { pickPlan } from './plan.js?v=mybemwsu';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybemwsu';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybemwsu';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybemwsu';
+import { FACTORS, grahamOf } from './value.js?v=mybemwsu';
+import { BUSINESS } from './business.js?v=mybemwsu';
+import { View } from './gl3d.js?v=mybemwsu';
+import { sceneMesh } from './scene3d.js?v=mybemwsu';
+import { openGlobe } from './globe3d.js?v=mybemwsu';
+import { simItems, simList, simYield } from './sim.js?v=mybemwsu';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybdht2w').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybemwsu').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -40,7 +40,14 @@ async function snapApi(path, opt) {
   if (p.startsWith('series/')) { const s = (await file('portfolio.json')).series[p.slice(7)]; if (!s) throw new Error('ไม่มีข้อมูลกองนี้ในหน้านี้'); return s; }
   if (p === 'mix') { const b = JSON.parse(opt.body), r = (await file('portfolio.json')).mix[b.years][b.bench]; if (!r) throw new Error('ไม่มีผลเทียบกับดัชนีนี้'); return r; }
   if (p === 'mylist') return [];
-  if (p === 'stocks') { const [m, rows] = await Promise.all([file('meta.json'), file(`stocks-${y}y.json`)]); return { running: false, at: m.stocksAt, missing: [], error: '', n: rows.length, rows }; }
+  if (p === 'stocks') {
+    const [m, base, by] = await Promise.all([file('meta.json'), file('stocks.json'), file(`stocks-${y}y.json`)]), ks = GROUPS.flatMap(g => g.items.map(i => i[0]));
+    return { running: false, at: m.stocksAt, missing: [], error: '', n: base.length, rows: base.map((x, i) => ({ ...x, m: by[i][0], sp: Object.fromEntries(ks.map((k, j) => [k, by[i][1][j]]).filter(e => e[1] != null)) })) };
+  }
+  if (p === 'stock-value' || p === 'stock-price') {
+    const id = u.searchParams.get('id'), f = await file(`stock-charts-${chartShard(id, 64)}.json`), x = f.s[id], line = l => l ? f.d[l[0]].map((d, i) => ({ d, v: l[1][i] })) : null;
+    return p === 'stock-price' ? { s: line(x?.s) } : { p: line(x?.p), fair: (x?.f || []).map(([d, v]) => ({ d, v })) };
+  }
   const [meta, rows] = await Promise.all([file('meta.json'), file(`scores-${y}y.json`)]);
   if (p === 'scan') return { running: false, done: rows.length, total: rows.length, at: meta.at[y], partial: '', rows };
   const x = p.startsWith('metrics/') && rows.find(r => r.id === p.slice(8));
@@ -792,27 +799,25 @@ const SCOLS = [['score', 'คะแนนรวม', null, -1, 'คะแนน�
   ['eps', 'EPS', v => v == null ? '–' : '$' + nf(v), -1, 'กำไรต่อหุ้น 12 เดือนล่าสุด หน่วยดอลลาร์สหรัฐ'], ['epsG', 'EPS โต', v => sg(v, p0), -1, 'กำไรต่อหุ้นเทียบปีก่อน'], ['ebitda', 'EBITDA', usd, -1, 'กำไรก่อนดอกเบี้ย ภาษี และค่าเสื่อม 12 เดือนล่าสุด'], ['ev', 'EV/EBITDA', neg(v => nf(v, 1)), 1, 'มูลค่ากิจการรวมหนี้สุทธิ หารด้วย EBITDA'],
   ['roe', 'ROE', p0, -1, 'กำไรต่อส่วนของผู้ถือหุ้น'], ['nm', 'กำไรสุทธิ', p0, -1, 'อัตรากำไรสุทธิต่อรายได้'], ['revG', 'รายได้โต', v => sg(v, p0), -1, 'รายได้ 12 เดือนเทียบปีก่อน'], ['de', 'D/E', neg(v => nf(v)), 1, 'หนี้ที่มีดอกเบี้ยต่อส่วนของผู้ถือหุ้น'], ['dy', 'ปันผล', p0, -1, 'อัตราเงินปันผล'],
   ['cagr', 'CAGR', p0, -1, 'ผลตอบแทนต่อปีคิดเป็นบาท'], ['mdd', 'Max DD', p0, -1, 'ขาดทุนสูงสุดจากจุดสูงสุด คิดจากราคารายสัปดาห์'], ['cap', 'มูลค่าบริษัท', usd, -1, 'มูลค่าตามราคาตลาด']];
-// หน้าเผยแพร่มีเฉพาะคะแนนที่คำนวณเอง ไม่มีตัวเลขงบและราคาของต้นทาง
-const NCOLS = [...SCOLS.slice(0, 4), ...GROUPS.map(g => ['g_' + g.k, g.n, v => nf(v, 0), -1, 'คะแนน 0 ถึง 100 จาก ' + g.items.map(i => i[2]).join(', ')])];
-const sval = (x, k) => k.startsWith('g_') ? x.r.groups[k.slice(2)] ?? null : k === 'score' ? x.r.total : k === 'fund' ? x.r.fund : k === 'tech' ? x.r.tech.total : k === 'cagr' ? x.m?.cagr ?? x.m?.['cagr' + S.settings.years] ?? null : ['mdd', 'war', 'warE', 'warLow'].includes(k) ? x.m?.[k] : x[k];
+const sval = (x, k) => k === 'score' ? x.r.total : k === 'fund' ? x.r.fund : k === 'tech' ? x.r.tech.total : k === 'cagr' ? x.m?.cagr ?? x.m?.['cagr' + S.settings.years] ?? null : ['mdd', 'war', 'warE', 'warLow'].includes(k) ? x.m?.[k] : x[k];
 // ค่าที่ไม่มีความหมายในการเรียงให้อยู่ท้ายเสมอ
 const ssort = (x, k) => ['pe', 'peg'].includes(k) && x.eps <= 0 || k === 'peg' && x.epsG <= 0 || ['ev', 'de'].includes(k) && x[k] < 0 ? null : sval(x, k);
 const weightsOf = () => ({ ...defaultWeights(), ...S.settings.stockW });
 async function viewStocks(K = KALL) {
-  const W = K.war, cols = SNAP ? NCOLS : W ? [...SCOLS.slice(0, 4), ...WCOLS, ...SCOLS.slice(4)] : SCOLS;
+  const W = K.war, cols = W ? [...SCOLS.slice(0, 4), ...WCOLS, ...SCOLS.slice(4)] : SCOLS;
   const me = ++run, alive = () => me === run && $('#sb');
   if (!mylist) { await loadMine(); if (me !== run) return; }
-  main.innerHTML = `<section><div class="bar"><h2 style="white-space:nowrap">หุ้นทั่วโลก${W ? '(สงคราม)' : ''}</h2><span id="sp" class="small muted"></span><button id="su" ${SNAP ? 'hidden' : ''}>อัปเดตข้อมูล</button></div>${SNAP ? '<p class="note">หน้านี้แสดงเฉพาะคะแนนที่เว็บนี้คำนวณเอง คะแนน 0 ถึง 100 ยิ่งมากยิ่งดี ไม่แสดงตัวเลขงบการเงินและราคา กดชื่อหุ้นเพื่อดูคะแนนแต่ละด้านและลิงก์ไปดูตัวเลขจริง</p>' : ''}${W ? warNote + '<p class="note"><b>กระจายทั่วโลก</b> เลือกหุ้นที่ผ่านเกณฑ์และคะแนนสูงสุดไม่เกินจำนวนที่ตั้งไว้ต่อประเทศ ประเทศที่ผ่านไม่ถึง 2 หุ้นจะเติมให้ครบ 2 พร้อมป้าย ⚠ การกระจายประเทศไม่ได้ทำให้หุ้นที่มีป้ายนี้ทนสงคราม</p>' : ''}
+  main.innerHTML = `<section><div class="bar"><h2 style="white-space:nowrap">หุ้นทั่วโลก${W ? '(สงคราม)' : ''}</h2><span id="sp" class="small muted"></span><button id="su" ${SNAP ? 'hidden' : ''}>อัปเดตข้อมูล</button></div>${W ? warNote + '<p class="note"><b>กระจายทั่วโลก</b> เลือกหุ้นที่ผ่านเกณฑ์และคะแนนสูงสุดไม่เกินจำนวนที่ตั้งไว้ต่อประเทศ ประเทศที่ผ่านไม่ถึง 2 หุ้นจะเติมให้ครบ 2 พร้อมป้าย ⚠ การกระจายประเทศไม่ได้ทำให้หุ้นที่มีป้ายนี้ทนสงคราม</p>' : ''}
     <div class="bar" style="justify-content:flex-start"><input id="sq" type="search" placeholder="ค้นหาชื่อหุ้นหรือบริษัท" aria-label="ค้นหาหุ้น" value="${esc(K.find)}">${mine.size ? `
     <label class="inline">รายการ <select id="sl"><option value="">หุ้นทั้งหมด</option><option value="all" ${K.list === 'all' ? 'selected' : ''}>⭐ รายการของฉัน</option>${Object.entries(LTYPE).map(([k, n]) => `<option value="${k}" ${K.list === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
     <label class="inline">ประเทศ <select id="sc"><option value="">ทุกประเทศ</option>${MARKETS.map(m => [m.c, PLACES[m.c]]).sort((a, b) => a[1][1].localeCompare(b[1][1], 'th')).map(([c, p]) => `<option value="${c}">${p.join(' ')}</option>`).join('')}</select></label>
     <label class="inline">${W ? 'ธุรกิจ' : 'อุตสาหกรรม'} <select id="ss"><option value="">ทั้งหมด</option>${W ? warOptions(WAR_STOCK, K.sec).replace(/^<option.*?<\/option>/, '') : Object.entries(SECTORS).map(([k, n]) => `<option value="${k}" ${K.sec === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="inline">ขนาด <select id="sm">${[[0, 'ทุกขนาด'], [1e9, '1 พันล้าน$ ขึ้นไป'], [1e10, '1 หมื่นล้าน$ ขึ้นไป'], [1e11, '1 แสนล้าน$ ขึ้นไป']].map(([v, n]) => `<option value="${v}" ${K.cap === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${W ? `${capBox(K.per, 'หุ้น')}${strictBox(K.strict)}<label class="inline"><input type="checkbox" id="wz" ${K.zone ? 'checked' : ''}> ตัดประเทศในเขตสงคราม <span class="small muted">(${WAR.zone.map(c => PLACES[c][1]).join(', ')})</span></label>` : ''}</div>
     <details id="sw"><summary>วิธีให้คะแนนและน้ำหนัก</summary><p class="small muted">แต่ละตัวชี้วัดให้คะแนนตามอันดับ 0 ถึง 100 ค่า 80 แปลว่าดีกว่า 80% ของกลุ่มเทียบ งบการเงินเทียบเฉพาะอุตสาหกรรมเดียวกันทั่วโลก ผลตอบแทนและความเสี่ยงเทียบกับหุ้นทุกตัว ${SNAP ? '' : 'หุ้นที่เพิ่มจากรายการของฉันได้คะแนนโดยเทียบกับกลุ่มเดิม จึงไม่ทำให้คะแนนหุ้นอื่นเปลี่ยน '}บริษัทขาดทุนได้ 0 ในข้อ P/E และ PEG หุ้นที่ไม่มีข้อมูลความเสี่ยงได้ค่ากลาง 50 ในหมวดผลตอบแทน ธุรกิจการเงินไม่คิดหมวดฐานะการเงิน</p><p class="small muted"><b>Technical</b> คิดแยกจากกราฟรายวัน เต็ม 100 ถ้าต่ำกว่า 50 จะหักคะแนนรวมตามสัดส่วน กราฟแย่สุดหักเต็มจำนวนที่ตั้งไว้ กราฟดีไม่บวกเพิ่ม น้ำหนักเป็นค่าที่ผู้พัฒนาเสนอ ยังไม่ได้ทดสอบย้อนหลัง</p>
-      <div class="bar" style="justify-content:flex-start" ${SNAP ? 'hidden' : ''}>${GROUPS.map(g => `<label class="inline" title="${g.items.map(i => i[2]).join(', ')}">${g.n} <input type="number" min="0" max="100" data-w="${g.k}" value="${weightsOf()[g.k]}" style="width:74px"> %</label>`).join('')}<label class="inline">กราฟแย่สุดหัก <input type="number" min="0" max="100" data-w="pen" value="${weightsOf().pen}" style="width:74px"> คะแนน</label><button id="sr">ค่าเริ่มต้น</button></div>
+      <div class="bar" style="justify-content:flex-start">${GROUPS.map(g => `<label class="inline" title="${g.items.map(i => i[2]).join(', ')}">${g.n} <input type="number" min="0" max="100" data-w="${g.k}" value="${weightsOf()[g.k]}" style="width:74px"> %</label>`).join('')}<label class="inline">กราฟแย่สุดหัก <input type="number" min="0" max="100" data-w="pen" value="${weightsOf().pen}" style="width:74px"> คะแนน</label><button id="sr">ค่าเริ่มต้น</button></div>
       <ul class="small muted">${GROUPS.map(g => `<li>${g.n} ${weightsOf()[g.k]}%: ${g.items.map(i => i[2]).join(', ')}</li>`).join('')}<li>Technical: ${TECH.map(t => `${t[0]} ${t[1]}`).join(', ')}</li></ul></details><div id="sb"><p class="muted">กำลังโหลด…</p></div></section>`;
   let rows = [];
-  const rate = () => { if (SNAP) { rows = K.st.rows; return; } const r = scoreStocks(K.st.rows, weightsOf()); rows = K.st.rows.map((x, i) => ({ ...x, r: r[i] })); };
+  const rate = () => { const r = SNAP ? K.st.rows.map(x => totalOf(x, x.sp, weightsOf())) : scoreStocks(K.st.rows, weightsOf()); rows = K.st.rows.map((x, i) => ({ ...x, r: r[i] })); };
   const status = s => { if (!alive()) return; $('#su').disabled = s.running; $('#sp').innerHTML = s.running ? `${s.phase} <progress max="${s.total || 1}" value="${s.done}"></progress> ${s.done}/${s.total}` : s.at ? `ข้อมูล ${new Date(s.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}` : ''; };
   const listNote = () => {
     const l = mylist.filter(x => K.list === 'all' || x.t === K.list), have = new Set(rows.map(x => x.id)), no = l.filter(x => !have.has(x.id)), chg = l.filter(x => x.note && have.has(x.id)), code = id => esc(id.split(':')[1]);
@@ -822,7 +827,7 @@ async function viewStocks(K = KALL) {
     const el = $('#sb'), f = K.find.trim().toLowerCase();
     const pre = W ? rows.filter(x => warStock(x) && !(K.zone && WAR.zone.includes(x.c))) : rows, inGroup = x => W ? warIn(WAR_STOCK, warStock(x), K.sec) : !K.sec || x.sec === K.sec;
     const wide = pre.filter(x => inGroup(x) && (!K.list || (K.list === 'all' ? mine.has(x.id) : mine.get(x.id) === K.list)) && (x.cap || 0) >= K.cap && (!f || (x.code + ' ' + x.name).toLowerCase().includes(f)));
-    const marked = W ? wide.map(x => ({ ...x, p: x.c, base: x.id, pass: SNAP ? !!x.pass : warPass(x.m, WAR_STOCK[warStock(x)][2]), themed: true, total: x.r.total })) : wide;
+    const marked = W ? wide.map(x => ({ ...x, p: x.c, base: x.id, pass: warPass(x.m, WAR_STOCK[warStock(x)][2]), themed: true, total: x.r.total })) : wide;
     const cap = W && !f ? K.per : 0; // ค้นหาชื่อ: แสดงทุกตัวที่ตรง ไม่จำกัดต่อประเทศ
     const base = W ? spreadPick(cap ? marked.filter(x => x.total != null) : marked, cap, K.strict) : wide;
     const ok = base.filter(x => x.r.total != null), groups = groupPlaces(ok.map(x => ({ p: x.c, code: x.code, total: x.r.total })));
@@ -830,13 +835,13 @@ async function viewStocks(K = KALL) {
     const all = base.filter(x => !K.place || x.c === K.place), shown = K.sort === 'score' ? all.filter(x => x.r.total != null) : all;
     shown.sort((a, b) => { const p = ssort(a, K.sort), q = ssort(b, K.sort); return (p == null) - (q == null) || (p - q) * K.dir; });
     $('#sc').value = K.place;
-    const row = (x, i) => `<tr><td>${i + 1}. <span class="flag" title="จดทะเบียนใน${PLACES[x.c][1]}">${PLACES[x.c][0]}</span> <button class="link" data-k="${esc(x.id)}">${esc(x.code)}</button><div class="small muted nm">${esc(x.name)}</div><div class="small muted">${PLACES[x.c][1]} · ${W ? warTag(WAR_STOCK[warStock(x)]) + (x.pass ? '' : `<br><span class="down">⚠ ${(SNAP ? x.nw : x.m?.war == null) ? 'ไม่มีราคาให้ตรวจ' : 'ราคาไม่ผ่านเกณฑ์สงคราม'}</span>`) : SECTORS[x.sec] || esc(x.sec || '–')}</div>${mine.has(x.id) ? `<div class="small muted">${LTYPE[mine.get(x.id)]} · ${nf(x.px)} ${esc(x.cur)}</div>` : ''}</td>${cols.map(([k, , f]) => `<td>${k === 'score' ? scoreCell(x.r) : f(sval(x, k), x)}${k === 'cagr' && x.m?.rough && sval(x, k) != null ? '≈' : ''}</td>`).join('')}</tr>`;
+    const row = (x, i) => `<tr><td>${i + 1}. <span class="flag" title="จดทะเบียนใน${PLACES[x.c][1]}">${PLACES[x.c][0]}</span> <button class="link" data-k="${esc(x.id)}">${esc(x.code)}</button><div class="small muted nm">${esc(x.name)}</div><div class="small muted">${PLACES[x.c][1]} · ${W ? warTag(WAR_STOCK[warStock(x)]) + (x.pass ? '' : `<br><span class="down">⚠ ${x.m?.war == null ? 'ไม่มีราคาให้ตรวจ' : 'ราคาไม่ผ่านเกณฑ์สงคราม'}</span>`) : SECTORS[x.sec] || esc(x.sec || '–')}</div>${mine.has(x.id) ? `<div class="small muted">${LTYPE[mine.get(x.id)]} · ${nf(x.px)} ${esc(x.cur)}</div>` : ''}</td>${cols.map(([k, , f]) => `<td>${k === 'score' ? scoreCell(x.r) : f(sval(x, k), x)}${k === 'cagr' && x.m?.rough && sval(x, k) != null ? '≈' : ''}</td>`).join('')}</tr>`;
     el.innerHTML = `${K.st.error ? `<p class="note">${esc(K.st.error)}</p>` : ''}${K.st.missing.length ? `<p class="note">ดึงงบรอบล่าสุดไม่ได้: ${K.st.missing.map(c => PLACES[c][1]).join(', ')}</p>` : ''}
       ${groups.size ? mapHtml(groups, K.place, 'จำนวนหุ้นที่ได้คะแนนตามประเทศที่จดทะเบียน', { unit: 'หุ้น', small: true, zone: zoneHtml(new Map([...groups].map(([p, l]) => [p, l.length])), 'สัดส่วนตามทวีป (คิดจากจำนวนหุ้นในตารางนี้)', w => nf(w, 0) + ' หุ้น') }) : ''}
       <div class="bar"><h3>${K.place ? PLACES[K.place].join(' ') : 'ทุกประเทศ'} (${nf(shown.length, 0)} หุ้น)</h3>${K.place ? '<button id="ca">ดูทุกประเทศ</button>' : ''}${shown.length ? sortBar(cols, K) + wideNav : ''}</div>
       ${shown.length ? `<div class="scroll wide"><table class="stk"><thead><tr><th>หุ้น</th>${cols.map(c => sortTh(c, K)).join('')}</tr></thead><tbody class="grow">
       ${shown.slice(0, Math.min(K.max, FIRST)).map(row).join('')}</tbody></table></div>${moreHtml(shown.length, K.max, 'หุ้น')}` : '<p>ไม่พบหุ้นที่ตรงตัวกรอง</p>'}
-      ${K.list ? listNote() : ''}<p class="small muted">ครอบคลุมบริษัทใหญ่ที่สุดตามมูลค่าของแต่ละประเทศ${mine.size ? ' และหุ้นในรายการของฉัน' : ''} ไม่ใช่หุ้นทุกตัวในตลาด ${W && wide.length > base.length ? `คัดออก ${wide.length - base.length} หุ้นเพราะเกินจำนวนต่อประเทศ ไม่มีคะแนน หรือราคาไม่ผ่านเกณฑ์ ` : ''}${K.sort === 'score' && all.length > shown.length ? `ไม่ได้ให้คะแนน ${all.length - shown.length} หุ้นเพราะข้อมูลไม่พอ ` : ''}เครื่องหมาย * คือคะแนนจากข้อมูลไม่ครบ ${SNAP ? '' : '≈ คือผลตอบแทนโดยประมาณที่ไม่รวมปันผลและไม่ได้นำไปคิดคะแนน '}คะแนนนี้ใช้คัดหุ้นไปศึกษาต่อ ไม่ใช่คำแนะนำให้ซื้อ</p>`;
+      ${K.list ? listNote() : ''}<p class="small muted">ครอบคลุมบริษัทใหญ่ที่สุดตามมูลค่าของแต่ละประเทศ${mine.size ? ' และหุ้นในรายการของฉัน' : ''} ไม่ใช่หุ้นทุกตัวในตลาด ${W && wide.length > base.length ? `คัดออก ${wide.length - base.length} หุ้นเพราะเกินจำนวนต่อประเทศ ไม่มีคะแนน หรือราคาไม่ผ่านเกณฑ์ ` : ''}${K.sort === 'score' && all.length > shown.length ? `ไม่ได้ให้คะแนน ${all.length - shown.length} หุ้นเพราะข้อมูลไม่พอ ` : ''}เครื่องหมาย * คือคะแนนจากข้อมูลไม่ครบ ≈ คือผลตอบแทนโดยประมาณที่ไม่รวมปันผลและไม่ได้นำไปคิดคะแนน คะแนนนี้ใช้คัดหุ้นไปศึกษาต่อ ไม่ใช่คำแนะนำให้ซื้อ</p>`;
     if (groups.size) bindMap(el, groups, p => { K.place = K.place === p ? '' : p; K.max = 100; draw(); }, 'หุ้น');
     bindWide(el, K);
     if ($('#ca', el)) $('#ca', el).onclick = () => { K.place = ''; K.max = 100; draw(); };
@@ -893,17 +898,6 @@ async function stockDialog(x) {
   const show = k => { const v = raw(k); if (['pe', 'peg'].includes(k)) return SCOLS.find(c => c[0] === k)[2](v, x); return (SFMT[k] || nf)(v); };
   const f = (n, v, d = '') => `<div><span title="${esc(d)}">${n}</span><b>${v}</b></div>`;
   dlg.className = '';
-  if (SNAP) {
-    const w = warStock(x);
-    dlg.innerHTML = `<div class="bar"><h2>${PLACES[x.c][0]} ${esc(x.code)}</h2><a href="${esc(tv)}" target="_blank" rel="noopener noreferrer">ดูงบและกราฟใน TradingView</a>${jittaLink(x)}<button id="cl">ปิด</button></div>
-      <p class="muted">${esc(x.name)}<br>${PLACES[x.c][1]} · ${SECTORS[x.sec] || ''}</p>
-      ${bizPic(x)}
-      <div class="stats" style="margin-bottom:20px"><div class="hero"><span>คะแนนรวมจาก 100</span><b>${r.total == null ? '–' : nf(r.total, 1)}</b></div>${f('Fundamental', nf(r.fund, 0), 'คะแนนจากงบการเงิน')}${f('คะแนนธุรกิจ', bizText(x.biz), 'คุณภาพธุรกิจจากงบย้อนหลัง เว็บนี้คำนวณเอง ไม่ใช่ Jitta Score จริง')}${f('ราคาเทียบราคาประเมิน', fairGap(x.gap), fairNote)}${f('ราคาเทียบสูตร Graham', fairGap(x.gg), 'รากที่สองของ 22.5 x กำไรต่อหุ้น x มูลค่าทางบัญชีต่อหุ้น เว็บนี้คำนวณเอง มักต่ำเกินจริงในหุ้นเทคโนโลยีและหุ้นโตเร็ว')}${f('Technical', techCell(r.tech.total, 0), 'คะแนนจากกราฟรายวัน')}${f('ก่อนหักกราฟ', nf(r.base, 1))}${f('หักเพราะกราฟ', r.cut > 0 ? `<span class="down">-${nf(r.cut, 1)}</span>` : '0')}</div>
-      ${w ? `<p class="note">${warTag(WAR_STOCK[w])} · ${x.nw ? 'ไม่มีราคาให้ตรวจเกณฑ์สงคราม' : x.pass ? '✓ ราคาผ่านเกณฑ์สงคราม' : '⚠ ราคาไม่ผ่านเกณฑ์สงคราม'}</p>` : ''}
-      ${facHtml(x.fac)}<table><thead><tr><th>ด้าน</th><th>น้ำหนัก</th><th>คะแนน</th></tr></thead><tbody>${GROUPS.map(g => { const v = r.groups[g.k]; return `<tr><td>${g.n}<div class="small muted">${g.items.map(i => i[2]).join(', ')}</div></td><td>${g.w}%</td><td>${v == null ? '–' : `<span class="sc"><span class="track"><i style="width:${v}%"></i></span><b>${nf(v, 0)}</b></span>`}</td></tr>`; }).join('')}</tbody></table>
-      <p class="small muted">หน้านี้ไม่แสดงตัวเลขงบการเงินและราคา คะแนนใช้คัดหุ้นไปศึกษาต่อ ไม่ใช่คำแนะนำให้ซื้อ</p>`;
-    if (!dlg.open) dlg.showModal(); bizShow(x); $('#cl').onclick = () => dlg.close(); return;
-  }
   dlg.innerHTML = `<div class="bar"><h2>${PLACES[x.c][0]} ${esc(x.code)}</h2><a href="${esc(tv)}" target="_blank" rel="noopener noreferrer">ดูใน TradingView</a>${jittaLink(x)}<button id="cl">ปิด</button></div>
     <p class="muted">${esc(x.name)}<br>${PLACES[x.c][1]} · ${SECTORS[x.sec] || ''}${x.ind ? ' · ' + esc(x.ind) : ''}<br>งบล่าสุดถึง ${x.fy ? th(new Date(x.fy * 1000).toISOString().slice(0, 10)) : '–'} ตัวเลขงบเป็น 12 เดือนล่าสุด หน่วยดอลลาร์สหรัฐ</p>
     ${bizPic(x)}
