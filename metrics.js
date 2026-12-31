@@ -174,3 +174,13 @@ export function position(txs, divs = [], navs = []) {
 }
 // กราฟหน้าเผยแพร่แบ่งเป็น 32 ไฟล์ เปิดกองเดียวจึงโหลดแค่ส่วนน้อย
 export const chartShard = (id, n = 32) => [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 0) % n;
+// EMA แบบวัน จากราคารายสัปดาห์ [{ d, v }]: เติมราคาวันทำการระหว่างจุดเป็นเส้นตรง (5 วันต่อสัปดาห์) ต้นทางลงวันที่เป็นต้นสัปดาห์แต่ราคาเป็นปลายสัปดาห์ จึงเลื่อน 4 วัน ยกเว้นจุดล่าสุดที่เป็นวันจริง เริ่มด้วยค่าเฉลี่ยของ n วันแรก ก่อนครบเป็น null
+export function emaDays(s, n = 100) {
+  if (!s.length) return [];
+  const a = 2 / (n + 1), end = Date.parse(s.at(-1).d), at = s.map((p, i) => i === s.length - 1 ? end : Math.min(Date.parse(p.d) + 4 * 864e5, end - 864e5)); let e = null, sum = 0, c = 0;
+  const add = v => { if (c < n) { sum += v; if (++c === n) e = sum / n; } else e += (v - e) * a; };
+  return s.map((p, i) => {
+    if (!i) add(p.v); else { const q = s[i - 1], k = Math.max(1, Math.round((at[i] - at[i - 1]) / 864e5 * 5 / 7)); for (let t = 1; t <= k; t++) add(q.v + (p.v - q.v) * t / k); }
+    return e;
+  });
+}
