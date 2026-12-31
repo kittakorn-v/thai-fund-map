@@ -1,6 +1,6 @@
-import { indexAt } from './metrics.js?v=mybemwsu';
-import { MISC, taxOf } from './classify.js?v=mybemwsu';
-import { WAR, WAR_STOCK, WAR_FUND, warStock, warPass } from './war.js?v=mybemwsu';
+import { indexAt } from './metrics.js?v=mybf3f2k';
+import { MISC, taxOf } from './classify.js?v=mybf3f2k';
+import { WAR, WAR_STOCK, WAR_FUND, warStock, warPass } from './war.js?v=mybf3f2k';
 export const SIM_KIND = { fund: 'fund', fundWar: 'fund', stock: 'stock', stockWar: 'stock' };
 const BIG = 1e9; // หุ้นเล็กกว่านี้ (ดอลลาร์) ซื้อขายยาก ไม่นำมาจำลอง
 // รายการให้เลือกของแต่ละโหมด เรียงตามความน่าเลือกแล้ว ใช้ร่วมกันทั้งหน้าเว็บและ build-share.js

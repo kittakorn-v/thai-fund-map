@@ -43,6 +43,18 @@ export function fairHistory(h, finance, k, end, now = Date.now()) {
   for (let i = 0; i < 8; i++) { const v = fairValue(h, finance, i), t = new Date(end * 1000); t.setUTCFullYear(t.getUTCFullYear() - i); t.setUTCDate(t.getUTCDate() + 90); if (+t <= now || !i) out.unshift({ d: new Date(Math.min(+t, now)).toISOString().slice(0, 10), v: v == null ? null : v * k }); }
   return out;
 }
+// ลากเส้นโค้งเรียบผ่านค่ารายปีของ fairHistory ใช้วาดกราฟเท่านั้น ไม่แกว่งเกินค่าของจุดหัวท้าย ปีที่ประเมินไม่ได้เว้นว่าง หลังจุดสุดท้ายคงค่าเดิม
+export function smoothAt(pts) {
+  const t = pts.map(p => Date.parse(p.d)), v = pts.map(p => p.v), n = v.length;
+  const s = v.map((y, i) => i < n - 1 && y != null && v[i + 1] != null ? (v[i + 1] - y) / (t[i + 1] - t[i]) : null);
+  const m = v.map((_, i) => { const a = s[i - 1], b = s[i]; return i === n - 1 ? 0 : a == null ? b ?? 0 : b == null ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); });
+  return d => {
+    const x = Date.parse(d), i = t.findLastIndex(z => z <= x); if (i < 0 || v[i] == null) return null;
+    if (s[i] == null) return v[i];
+    const h = t[i + 1] - t[i], u = (x - t[i]) / h, w = 1 - u;
+    return v[i] * (1 + 2 * u) * w * w + m[i] * h * u * w * w + v[i + 1] * u * u * (3 - 2 * u) - m[i + 1] * h * u * u * w;
+  };
+}
 // คะแนน 5 ด้าน 0 ถึง 100 คิดเอง ชื่อด้านตามแนวเดียวกับ Jitta Factors แต่ไม่ใช่ค่าจริงของ Jitta
 export const FACTORS = [
   ['Growth Opportunity', 'โอกาสเติบโต', 'รายได้ กำไร และเงินสดโตแค่ไหนใน 5 ถึง 10 ปี และโตสม่ำเสมอหรือไม่'],
