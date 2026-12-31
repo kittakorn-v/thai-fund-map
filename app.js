@@ -1,11 +1,11 @@
-import { position, xirr, indexAt, chartShard } from './metrics.js?v=my9xttk1';
-import { CRITERIA, score } from './scoring.js?v=my9xttk1';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=my9xttk1';
-import { pickPlan } from './plan.js?v=my9xttk1';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=my9xttk1';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks } from './stocks.js?v=my9xttk1';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=my9xttk1';
-import { pickSim } from './sim.js?v=my9xttk1';
+import { position, xirr, indexAt, chartShard } from './metrics.js?v=mybbhb3m';
+import { CRITERIA, score } from './scoring.js?v=mybbhb3m';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybbhb3m';
+import { pickPlan } from './plan.js?v=mybbhb3m';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybbhb3m';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks } from './stocks.js?v=mybbhb3m';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybbhb3m';
+import { pickSim } from './sim.js?v=mybbhb3m';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -21,7 +21,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 // โหมดเผยแพร่ (สร้างด้วย build-share.js): อ่านข้อมูลจากไฟล์ที่แนบมา ไม่มีเซิร์ฟเวอร์และไม่มีพอร์ต
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=my9xttk1').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybbhb3m').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
