@@ -1,4 +1,24 @@
-import { indexAt } from './metrics.js?v=mybbhb3m';
+import { indexAt } from './metrics.js?v=mybdht2w';
+import { MISC, taxOf } from './classify.js?v=mybdht2w';
+import { WAR, WAR_STOCK, WAR_FUND, warStock, warPass } from './war.js?v=mybdht2w';
+export const SIM_KIND = { fund: 'fund', fundWar: 'fund', stock: 'stock', stockWar: 'stock' };
+const BIG = 1e9; // หุ้นเล็กกว่านี้ (ดอลลาร์) ซื้อขายยาก ไม่นำมาจำลอง
+// รายการให้เลือกของแต่ละโหมด เรียงตามความน่าเลือกแล้ว ใช้ร่วมกันทั้งหน้าเว็บและ build-share.js
+export function simItems({ funds, stocks, scores, yields, war, fundOf, catName, warFund, place, key, rate }) {
+  const F = funds.filter(x => fundOf(x.id)).map(x => {
+    const f = fundOf(x.id), n = catName(f.cat), y = yields[x.id], g = warFund(f), r = rate(x.m);
+    return { id: x.id, f, r, total: r.total, mdd: x.m.mdd, y: y?.y || 0, pays: y?.n || 0, y3: y?.y3 ?? null, base: key(f), g, pass: g && warPass({ ...x.m, ...war[x.id] }, WAR_FUND[g][2]), tags: { p: place(f), c: f.cat, low: /ตลาดเงิน|ตราสารหนี้|พันธบัตร/.test(n) ? 1 : null } };
+  }).filter(x => x.total != null && x.mdd != null && x.f.cat !== MISC && taxOf(x.f) === 'gen' && x.y < .25);
+  const K = stocks.map((x, i) => { const g = warStock(x), r = scores[i]; return { id: x.id, x: { ...x, r }, r, total: r.total, mdd: x.m?.mdd, y: x.dy > 0 ? x.dy : 0, base: x.id, g, pass: g && !WAR.zone.includes(x.c) && warPass(x.m, WAR_STOCK[g][2]), tags: { p: x.c, c: x.sec, g } }; })
+    .filter(x => x.total != null && x.mdd != null && x.x.cap >= BIG && !x.x.weak && x.y < .25);
+  const best = (a, b) => b.total - a.total;
+  return { fund: F.sort(best), fundWar: F.filter(x => x.pass).sort((a, b) => (b.g !== 'world') - (a.g !== 'world') || best(a, b)), stock: K.sort(best), stockWar: K.filter(x => x.pass) };
+}
+export function simList(data, mode, n, div) {
+  const c = Math.max(1, Math.round(n / 5)), caps = { fund: { p: c, c: 1, low: c }, fundWar: { p: c, c }, stock: { p: c, c }, stockWar: { p: c, g: c } };
+  return pickSim(data[mode].filter(x => !div || x.y > 0), n, caps[mode]);
+}
+export const simYield = (list, kind) => ({ y: list.reduce((s, x) => s + x.y, 0) / list.length, y3: kind === 'fund' ? list.reduce((s, x) => s + (x.y3 ?? x.y), 0) / list.length : null });
 // ลงเงินตามวันและสัดส่วนเดียวกับพอร์ตจริง buys = [{ d, w }] คืนจำนวนเท่าของเงินต้น ณ วันล่าสุด ซื้อก่อนมีข้อมูลให้เริ่มวันแรกที่มี (late)
 export function replay(s, buys) {
   const total = buys.reduce((a, b) => a + b.w, 0); if (!(total > 0)) return null;
