@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard } from './metrics.js?v=mybf3f2k';
-import { CRITERIA, score } from './scoring.js?v=mybf3f2k';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybf3f2k';
-import { pickPlan } from './plan.js?v=mybf3f2k';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybf3f2k';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybf3f2k';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybf3f2k';
-import { FACTORS, grahamOf, smoothAt } from './value.js?v=mybf3f2k';
-import { BUSINESS } from './business.js?v=mybf3f2k';
-import { View } from './gl3d.js?v=mybf3f2k';
-import { sceneMesh } from './scene3d.js?v=mybf3f2k';
-import { openGlobe } from './globe3d.js?v=mybf3f2k';
-import { simItems, simList, simYield } from './sim.js?v=mybf3f2k';
+import { position, xirr, indexAt, chartShard } from './metrics.js?v=mybfihf0';
+import { CRITERIA, score } from './scoring.js?v=mybfihf0';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybfihf0';
+import { pickPlan } from './plan.js?v=mybfihf0';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybfihf0';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybfihf0';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybfihf0';
+import { FACTORS, grahamOf, smoothAt } from './value.js?v=mybfihf0';
+import { BUSINESS } from './business.js?v=mybfihf0';
+import { View } from './gl3d.js?v=mybfihf0';
+import { sceneMesh } from './scene3d.js?v=mybfihf0';
+import { openGlobe } from './globe3d.js?v=mybfihf0';
+import { simItems, simList, simYield } from './sim.js?v=mybfihf0';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybf3f2k').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybfihf0').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -883,7 +883,7 @@ const SFMT = { cagr: p0, sharpe: nf, sortino: nf, mdd: p0, roe: p0, roic: p0, om
 // ลิงก์ไปดูค่าจริงของ Jitta เฉพาะตลาดที่ตรวจแล้วว่าลิงก์ใช้ได้
 const JITTA = { SET: 'bkk', NASDAQ: 'nasdaq', NYSE: 'nyse', TSE: 'tyo', HKEX: 'hkg', LSE: 'lon' };
 const jittaLink = x => { const [ex, code] = x.id.split(':'), m = JITTA[ex]; return m ? `<a href="https://www.jitta.com/stock/${m}:${encodeURIComponent((ex === 'HKEX' ? code.padStart(4, '0') : code).toLowerCase())}" target="_blank" rel="noopener noreferrer">ดู Jitta Line จริง</a>` : ''; };
-const fairNote = 'ราคาประเมิน = ราคาที่ถ้าซื้อทั้งบริษัท จะได้เงินคืนครบใน 10 ปี คิดจากกำไรและกระแสเงินสดอิสระย้อนหลังสูงสุด 10 ปี เว็บนี้คำนวณเองตามหลักเดียวกับ Jitta Line ไม่ใช่ค่าจริงของ Jitta จึงอาจต่างกันมาก และไม่ใช่ราคาเป้าหมาย บริษัทที่โตเร็วมักดูแพงเกินจริงด้วยวิธีนี้';
+const fairNote = 'ราคาประเมิน = ราคาที่ถ้าซื้อทั้งบริษัท จะได้เงินคืนครบใน 10 ปี คิดจากกำไรและกระแสเงินสดอิสระย้อนหลังสูงสุด 10 ปี โดยปีล่าสุดใช้งบ 12 เดือนล่าสุดถ้ามี เว็บนี้คำนวณเองตามหลักเดียวกับ Jitta Line ไม่ใช่ค่าจริงของ Jitta จึงอาจต่างกันมาก และไม่ใช่ราคาเป้าหมาย บริษัทที่โตเร็วมักดูแพงเกินจริง ส่วนบริษัทที่กำไรพุ่งตามรอบธุรกิจอาจดูถูกเกินจริง';
 const fairGap = g => g == null ? '–' : `<span class="${g < 0 ? 'up' : 'down'}">${g < 0 ? 'ต่ำกว่า' : 'สูงกว่า'} ${pc(Math.abs(g), 0)}</span>`;
 const facHtml = l => !l?.some(v => v != null) ? '' : `<section class="fac"><h3>คุณภาพธุรกิจ 5 ด้าน <span class="small muted">เต็ม 100</span></h3>${FACTORS.map(([en, n, d], i) => { const v = l[i]; return `<div class="fr"><div><b>${en}</b><div class="small muted">${n}: ${d}</div></div>${v == null ? '<span class="muted">ข้อมูลไม่พอ</span>' : `<span class="sc"><span class="track"><i style="width:${v}%"></i></span><b>${v}</b></span>`}</div>`; }).join('')}<p class="small muted">เว็บนี้คำนวณเองจากงบการเงิน ไม่ใช่คะแนน Jitta Factors จริง และไม่นำไปรวมในคะแนนรวม</p></section>`;
 // ภาพ 3D เดียวเล่าธุรกิจ พร้อมคำอธิบาย: ทำอะไร ลูกค้าคือใคร ได้เงินจากอะไร
@@ -914,7 +914,7 @@ async function stockDialog(x) {
     const S4 = [['a', 'ราคาจริง', 'var(--c1)', x.px], ['b', 'คิดแบบ Jitta Line', 'var(--up)', x.fair, '7 5', 'คืนทุนใน 10 ปี เว็บนี้คำนวณเอง ไม่ใช่ค่าจริงของ Jitta'], ['c', 'นักวิเคราะห์เฉลี่ย', 'var(--c2)', tgt, '2 4', `ราคาเป้าหมาย 1 ปีข้างหน้า${x.tgtN ? ` นักวิเคราะห์ ${nf(x.tgtN, 0)} คน` : ''} จาก TradingView`], ['e', 'สูตร Graham', 'var(--c3)', g, '12 4 3 4', 'จากกำไรและมูลค่าทางบัญชีต่อหุ้น มักต่ำเกินจริงในหุ้นเทคโนโลยีและหุ้นโตเร็ว']];
     vl.innerHTML = `<h3 style="margin-top:22px">ราคาจริงเทียบราคาประเมิน (${esc(x.cur)})</h3><div id="svc"></div>
       <div class="scroll"><table><thead><tr><th>ราคาประเมินจาก</th><th>ราคา</th><th>ราคาจริงเทียบที่ประเมิน</th></tr></thead><tbody>${S4.map(([, n, c, v, dash, d]) => `<tr><td><i class="key${dash ? ' dash' : ''}" style="--k:${c}"></i>${n}${d ? `<div class="small muted">${d}</div>` : ''}</td><td><b>${v ? nf(v) : 'ไม่มีข้อมูล'}</b></td><td>${d ? fairGap(v ? x.px / v - 1 : null) : ''}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small muted">${fairNote} เส้นประสีเขียวมีค่าจริงปีละ 1 จุดเมื่องบปีออก ระหว่างจุดลากโค้งเชื่อมให้ดูง่าย จึงไม่ใช่ค่าที่รู้ได้ในวันนั้น หลังงบล่าสุดใช้ค่าเดิม เส้นนักวิเคราะห์และ Graham เป็นค่าปัจจุบัน จึงวาดเฉพาะ 6 เดือนล่าสุด</p>`;
+      <p class="small muted">${fairNote} เส้นประสีเขียวมีค่าจริงปีละ 1 จุดเมื่องบปีออก และอีก 1 จุดจากงบ 12 เดือนล่าสุด ระหว่างจุดลากโค้งเชื่อมให้ดูง่าย จึงไม่ใช่ค่าที่รู้ได้ในวันนั้น หลังงบล่าสุดใช้ค่าเดิม เส้นนักวิเคราะห์และ Graham เป็นค่าปัจจุบัน จึงวาดเฉพาะ 6 เดือนล่าสุด</p>`;
     lineChart($('#svc'), l, S4.filter(([k]) => l.some(w => w[k] != null)).map(([k, n, c, v, dash]) => ({ k, n: `${n}${v ? ' ' + nf(v) : ''}`, c, dash })), { h: 280, fmt: (v, n = 0) => nf(v, Math.abs(v) < 10 ? 2 : n) });
   }).catch(() => {});
   try {

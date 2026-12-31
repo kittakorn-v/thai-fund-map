@@ -37,10 +37,16 @@ export function bizScore(h, { finance, roe } = {}) {
   if (!finance) { if (Number.isFinite(debt)) l.push([1, base > 0 ? part(debt / base, 8, 1) : debt > 0 ? 0 : 1]); if (fcf.length >= 4) l.push([1, fcf.filter(v => v > 0).length / fcf.length]); }
   return 10 * l.reduce((s, [w, v]) => s + w * v, 0) / l.reduce((s, [w]) => s + w, 0);
 }
-// ราคาประเมินต่อหุ้นย้อนหลัง [{ d, v }] เก่าไปใหม่ เริ่มใช้หลังปิดปีบัญชี 90 วันตามที่งบมักประกาศ k = ตัวแปลงมูลค่าบริษัทเป็นราคาต่อหุ้น
-export function fairHistory(h, finance, k, end, now = Date.now()) {
+// แทนงบปีล่าสุดด้วยงบ 12 เดือนล่าสุด t = { ni, fcf } สกุลเดียวกับ h คืน null เมื่อข้อมูลไม่ครบ ให้ใช้งบรายปีต่อไป
+export function withTtm(h, t, finance) {
+  const cash = !finance && run(h?.fcf).length > 0; if (!h?.ni?.length || !Number.isFinite(t?.ni) || (cash && !Number.isFinite(t.fcf))) return null;
+  return { ...h, ni: [t.ni, ...h.ni.slice(1)], fcf: cash ? [t.fcf, ...h.fcf.slice(1)] : h.fcf };
+}
+// ราคาประเมินต่อหุ้นย้อนหลัง [{ d, v }] เก่าไปใหม่ เริ่มใช้หลังปิดปีบัญชี 90 วันตามที่งบมักประกาศ k = ตัวแปลงมูลค่าบริษัทเป็นราคาต่อหุ้น last = { h, end } งบ 12 เดือนล่าสุด เริ่มใช้หลังปิดงวด 60 วัน
+export function fairHistory(h, finance, k, end, now = Date.now(), last = null) {
   const out = []; if (!(k > 0) || !end) return out;
   for (let i = 0; i < 8; i++) { const v = fairValue(h, finance, i), t = new Date(end * 1000); t.setUTCFullYear(t.getUTCFullYear() - i); t.setUTCDate(t.getUTCDate() + 90); if (+t <= now || !i) out.unshift({ d: new Date(Math.min(+t, now)).toISOString().slice(0, 10), v: v == null ? null : v * k }); }
+  if (last) { const v = fairValue(last.h, finance), d = new Date(Math.min((last.end + 60 * 86400) * 1000, now)).toISOString().slice(0, 10); while (out.length && out.at(-1).d >= d) out.pop(); out.push({ d, v: v == null ? null : v * k }); }
   return out;
 }
 // ลากเส้นโค้งเรียบผ่านค่ารายปีของ fairHistory ใช้วาดกราฟเท่านั้น ไม่แกว่งเกินค่าของจุดหัวท้าย ปีที่ประเมินไม่ได้เว้นว่าง หลังจุดสุดท้ายคงค่าเดิม
