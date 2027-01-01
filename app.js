@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=myclnj9v';
-import { CRITERIA, score } from './scoring.js?v=myclnj9v';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=myclnj9v';
-import { pickPlan } from './plan.js?v=myclnj9v';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=myclnj9v';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=myclnj9v';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=myclnj9v';
-import { FACTORS, grahamOf, smoothAt } from './value.js?v=myclnj9v';
-import { BUSINESS } from './business.js?v=myclnj9v';
-import { View } from './gl3d.js?v=myclnj9v';
-import { sceneMesh } from './scene3d.js?v=myclnj9v';
-import { openGlobe } from './globe3d.js?v=myclnj9v';
-import { simItems, simList, simYield } from './sim.js?v=myclnj9v';
+import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=myclz4m5';
+import { CRITERIA, score } from './scoring.js?v=myclz4m5';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=myclz4m5';
+import { pickPlan } from './plan.js?v=myclz4m5';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=myclz4m5';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=myclz4m5';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=myclz4m5';
+import { FACTORS, grahamOf, smoothAt } from './value.js?v=myclz4m5';
+import { BUSINESS } from './business.js?v=myclz4m5';
+import { View } from './gl3d.js?v=myclz4m5';
+import { sceneMesh } from './scene3d.js?v=myclz4m5';
+import { openGlobe } from './globe3d.js?v=myclz4m5';
+import { simItems, simList, simYield } from './sim.js?v=myclz4m5';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=myclnj9v').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=myclz4m5').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -225,6 +225,37 @@ function history(hold) {
   });
 }
 
+// กระดานพอร์ตแบบหน้าจอซื้อขาย: กดแถวเพื่อกางรายละเอียด แท็บ Order = รายการซื้อขาย Deal Sum = ยอดรวมต่อกอง
+const BK = { sort: 'val', dir: -1, tab: 'p', open: null };
+const BKS = [['val', 'Market Val', h => h.p.value], ['pl', '%U.PL', h => h.p.unrealized / h.p.cost], ['vol', 'Act. Vol.', h => h.p.units], ['sym', 'Symbol', h => codeOf(h.id)]];
+const codeOf = id => byId.get(id)?.code || id, sgn = (x, n = 2) => sg(x, v => nf(v, n));
+function boardHtml(hold, open, value) {
+  const sum = k => open.reduce((a, h) => a + h.p[k], 0), up = sum('unrealized'), cost = sum('cost'), line = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
+  const row = h => { const p = h.p; return `<div class="bki" data-h="${h.id}"><button type="button" class="bkr" aria-expanded="false"><span class="sy">${esc(codeOf(h.id))}</span><span>${nf(p.units, 0)}</span><span>${nf(p.cost / p.units)}</span><span>${nf(h.navs.at(-1).v)}</span><span>${sgn(p.unrealized / p.cost * 100)}</span></button>
+    <div class="bkd" hidden><div class="bkg">${line('Avail Vol', nf(p.units))}${line('Amount', nf(p.cost))}${line('Actual Vol', nf(p.units))}${line('Market Val', nf(p.value))}</div>
+      <div class="bkl">${line('Unrealized P/L', `${sgn(p.unrealized)} (${sg(p.unrealized / p.cost, pc)})`)}${line('Realized P/L', `<span class="ye">${nf(p.realized)}</span>`)}${line('ปันผลที่ได้รับ', `<span class="ye">${nf(p.dividends)}</span>`)}${line('สัดส่วนในพอร์ต', pc(p.value / value, 1))}${line('XIRR ต่อปี', sg(xirr(p.flows), pc))}${line('NAV ล่าสุด', `${nf(h.navs.at(-1).v, 4)} <span class="muted">${th(h.navs.at(-1).d)}</span>`)}${line('คะแนน', `<span data-s="${h.id}" class="muted">…</span> ${starTag(h.id)}`)}</div>
+      <p class="small muted">${flag(h.id, true)} ${esc(catName(byId.get(h.id)?.cat))}</p><p class="small" data-n="${h.id}"></p>
+      <div class="bkb"><button type="button" class="ch" data-f="${h.id}">ดูกราฟ</button>${SNAP ? '' : `<button type="button" class="by" data-tx="buy" data-id="${h.id}">Buy</button><button type="button" class="se" data-tx="sell" data-id="${h.id}">Sell</button>`}</div></div></div>`; };
+  const txs = [...S.txs].sort((a, b) => b.d.localeCompare(a.d)), total = (id, t) => S.txs.filter(x => x.fund === id && x.type === t).reduce((a, x) => a + x.units * x.nav, 0);
+  return `<div class="bk" id="bk"><div class="bkt"><span><b>${SNAP ? 'พอร์ตจำลอง' : 'พอร์ตของฉัน'}</b> <span class="muted small">บาท</span></span><span class="r"><b>${nf(value)}</b><br>${sgn(up)} (${cost ? sg(up / cost, pc) : '–'})</span></div>
+    <div class="bkn" role="group" aria-label="มุมมองพอร์ต">${[['p', 'Portfolio'], ['o', 'Order'], ['d', 'Deal Sum']].map(([k, n]) => `<button type="button" data-b="${k}">${n}</button>`).join('')}</div>
+    <div data-bp="p"><div class="bks"><label>Sort by <select id="bs" aria-label="เรียงตาม">${BKS.map(([k, n]) => `<option value="${k}" ${BK.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button type="button" id="bd"></button><button type="button" id="bx"></button></div>
+      <div class="bkr bkh"><span class="sy">Symbol</span><span>Avail Vol</span><span>Avg</span><span>Market</span><span>%U.PL</span></div><div id="bl">${open.map(row).join('') || '<p class="muted">ขายหมดแล้ว ไม่มีกองที่ถืออยู่</p>'}</div></div>
+    <div data-bp="o" hidden><div class="scroll"><table><thead><tr><th class="l">Symbol</th><th class="l">Side</th><th>Volume<br>Price</th><th>Amount</th></tr></thead><tbody>${txs.map(t => `<tr><td class="l">${esc(codeOf(t.fund))}<div class="small muted">${th(t.d)}</div></td><td class="l ${t.type === 'buy' ? 'up' : 'down'}">${t.type === 'buy' ? 'Buy' : 'Sell'}${SNAP ? '' : `<div><button data-del="${esc(t.id)}">ลบ</button></div>`}</td><td>${nf(t.units)}<div class="small muted">${nf(t.nav, 4)}</div></td><td>${nf(t.units * t.nav)}</td></tr>`).join('')}</tbody></table></div></div>
+    <div data-bp="d" hidden><div class="scroll"><table><thead><tr><th class="l">Symbol</th><th>Buy</th><th>Sell</th><th>ปันผล</th></tr></thead><tbody>${hold.map(h => `<tr><td class="l">${esc(codeOf(h.id))}</td><td>${nf(total(h.id, 'buy'))}</td><td>${nf(total(h.id, 'sell'))}</td><td class="ye">${nf(h.p.dividends)}</td></tr>`).join('')}<tr><td class="l"><b>รวม</b></td>${['buy', 'sell'].map(t => `<td><b>${nf(hold.reduce((a, h) => a + total(h.id, t), 0))}</b></td>`).join('')}<td class="ye"><b>${nf(hold.reduce((a, h) => a + h.p.dividends, 0))}</b></td></tr></tbody></table></div></div></div>`;
+}
+function bindBoard(open) {
+  const box = $('#bk'), list = $('#bl'), items = () => $$('.bki', list);
+  const show = () => { items().forEach(e => { const on = BK.open === 'all' || e.dataset.h === BK.open; $('.bkd', e).hidden = !on; $('.bkr', e).setAttribute('aria-expanded', on); e.classList.toggle('on', on); }); $('#bx').textContent = BK.open === 'all' ? 'ย่อทั้งหมด' : 'กางทั้งหมด'; };
+  const order = () => { const f = BKS.find(x => x[0] === BK.sort)[2], at = new Map(open.map(h => [h.id, f(h)])); items().sort((a, b) => { const p = at.get(a.dataset.h), q = at.get(b.dataset.h); return (typeof p === 'string' ? p.localeCompare(q) : p - q) * BK.dir; }).forEach(e => list.append(e)); $('#bd').textContent = BK.dir < 0 ? '▼' : '▲'; $('#bd').setAttribute('aria-label', BK.dir < 0 ? 'มากไปน้อย กดเพื่อกลับทิศ' : 'น้อยไปมาก กดเพื่อกลับทิศ'); };
+  const tab = () => { $$('[data-b]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.b === BK.tab)); $$('[data-bp]', box).forEach(e => { e.hidden = e.dataset.bp !== BK.tab; }); };
+  $$('[data-b]', box).forEach(b => b.onclick = () => { BK.tab = b.dataset.b; tab(); });
+  $('#bs').onchange = e => { BK.sort = e.target.value; BK.dir = BK.sort === 'sym' ? 1 : -1; order(); }; $('#bd').onclick = () => { BK.dir *= -1; order(); };
+  $('#bx').onclick = () => { BK.open = BK.open === 'all' ? '' : 'all'; show(); };
+  $$('button.bkr', list).forEach(b => b.onclick = () => { const id = b.closest('.bki').dataset.h; BK.open = BK.open === id ? '' : id; show(); });
+  $$('[data-tx]', box).forEach(b => b.onclick = () => txForm(b.dataset.id, b.dataset.tx));
+  order(); tab(); if (BK.open == null) BK.open = items()[0]?.dataset.h ?? ''; show(); // ครั้งแรกกางแถวบนสุดไว้
+}
 async function viewPortfolio() {
   const me = ++run;
   if (!S.txs.length) {
@@ -244,7 +275,8 @@ async function viewPortfolio() {
   const irr = xirr(hold.flatMap(h => h.p.flows)), open = hold.filter(h => h.p.units > 0).sort((a, b) => b.p.value - a.p.value);
   const young = Date.now() - Date.parse(S.txs.map(t => t.d).sort()[0]) < 365 * 864e5;
   main.innerHTML = `${failed.length ? `<p class="note" role="alert">ดึงข้อมูลไม่ได้: ${esc(failed.join(', '))} ยอดรวมด้านล่างยังไม่รวมกองเหล่านี้</p>` : ''}
-  <section id="top">${SNAP ? `<p class="note">พอร์ตจำลองเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน ข้อมูล ณ ${new Date(cat.at[S.settings.years]).toLocaleDateString('th-TH', { dateStyle: 'long' })} ไม่ได้อัปเดตอัตโนมัติ</p>` : ''}<div id="tt" class="tabs" role="group" aria-label="เลือกพอร์ตที่แสดง"></div><div id="tv" hidden></div><div id="tr"><div class="stats">
+  <section id="top">${SNAP ? `<p class="note">พอร์ตจำลองเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน ข้อมูล ณ ${new Date(cat.at[S.settings.years]).toLocaleDateString('th-TH', { dateStyle: 'long' })} ไม่ได้อัปเดตอัตโนมัติ</p>` : ''}<div id="tt" class="tabs" role="group" aria-label="เลือกพอร์ตที่แสดง"></div><div id="tv" hidden></div><div id="tr">${boardHtml(hold, open, value)}
+  ${SNAP ? '' : '<div class="bar" style="justify-content:flex-end"><button id="exp">สำรองข้อมูล</button><button id="imp">นำเข้า</button><button class="pri" id="add">เพิ่มรายการ</button></div>'}${dupNote(open.map(h => h.id))}<div class="stats">
     <div class="hero"><span>มูลค่าปัจจุบัน (บาท)</span><b>${nf(value)}</b></div>
     <div><span>ต้นทุนที่ถืออยู่</span><b>${nf(cost)}</b></div>
     <div><span>กำไรรวมทั้งหมด</span><b>${sg(profit, nf)}</b></div>
@@ -254,15 +286,9 @@ async function viewPortfolio() {
     <div><span title="ผลตอบแทนต่อปีที่คิดตามวันและจำนวนเงินที่ลงจริง">XIRR ต่อปี${young ? ' (ถือไม่ถึง 1 ปี)' : ''}</span><b>${sg(irr, pc)}</b></div>
   </div><div id="pz"></div></div></section>
   <section><h3>มูลค่าพอร์ตเทียบกับต้นทุน</h3><div id="hist"></div></section>
-  <section><div class="bar"><h2>กองทุนที่ถือ</h2>${SNAP ? '' : '<button id="exp">สำรองข้อมูล</button><button id="imp">นำเข้า</button><button class="pri" id="add">เพิ่มรายการ</button>'}</div>
-    <div class="scroll"><table><thead><tr><th>กองทุน</th><th>สัดส่วน</th><th>มูลค่า</th><th>ต้นทุนเฉลี่ย</th><th>NAV ล่าสุด</th><th>กำไรยังไม่ขาย</th><th>%</th><th>XIRR</th><th>คะแนน</th><th class="l">จุดเด่น / จุดอ่อนตามเกณฑ์</th></tr></thead>
-    <tbody>${open.map(h => { const p = h.p, f = byId.get(h.id); return `<tr><td><button class="link" data-f="${h.id}">${esc(f?.code || h.id)}</button> ${starTag(h.id)}<div class="small muted">${flag(h.id, true)}</div><div class="small muted">${esc(catName(f?.cat))}</div></td>
-      <td>${pc(p.value / value, 1)}</td><td>${nf(p.value)}</td><td>${nf(p.cost / p.units, 4)}</td><td>${nf(h.navs.at(-1).v, 4)}<div class="small muted">${th(h.navs.at(-1).d)}</div></td>
-      <td>${sg(p.unrealized, nf)}</td><td>${sg(p.unrealized / p.cost, pc)}</td><td>${sg(xirr(p.flows), pc)}</td><td data-s="${h.id}" class="muted">…</td><td data-n="${h.id}" class="wrap l small"></td></tr>`; }).join('') || '<tr><td colspan="10">ขายหมดแล้ว ไม่มีกองที่ถืออยู่</td></tr>'}</tbody></table></div>${dupNote(open.map(h => h.id))}</section>
   ${open.length ? `<section><div class="bar"><h2>คุณภาพพอร์ตตามสัดส่วนปัจจุบัน</h2><label class="inline">เทียบกับ <select id="mb">${benchOptions(S.settings.mixBench, false)}</select></label></div>
-    <p class="muted small">จำลองว่าถือสัดส่วนวันนี้ย้อนหลัง ${S.settings.years} ปีและปรับสมดุลทุกวัน จึงไม่ใช่ผลตอบแทนจริงของคุณ</p><div id="mix"><p class="muted">กำลังคำนวณ…</p></div></section>` : ''}
-  <section><h2>รายการซื้อขาย</h2><div class="scroll"><table><thead><tr><th>วันที่</th><th class="l">กองทุน</th><th class="l">ประเภท</th><th>หน่วย</th><th>NAV</th><th>จำนวนเงิน</th><th></th></tr></thead><tbody>
-    ${[...S.txs].sort((a, b) => b.d.localeCompare(a.d)).map(t => `<tr><td>${th(t.d)}</td><td class="l">${esc(byId.get(t.fund)?.code || t.fund)}</td><td class="l">${t.type === 'buy' ? 'ซื้อ' : 'ขาย'}</td><td>${nf(t.units, 4)}</td><td>${nf(t.nav, 4)}</td><td>${nf(t.units * t.nav)}</td><td>${SNAP ? '' : `<button data-del="${esc(t.id)}">ลบ</button>`}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <p class="muted small">จำลองว่าถือสัดส่วนวันนี้ย้อนหลัง ${S.settings.years} ปีและปรับสมดุลทุกวัน จึงไม่ใช่ผลตอบแทนจริงของคุณ</p><div id="mix"><p class="muted">กำลังคำนวณ…</p></div></section>` : ''}`;
+  bindBoard(open);
   // กองที่ชื่อและหมวดไม่บอกประเทศ ต้องรอสัดส่วนภูมิภาคก่อน จึงวาดซ้ำเมื่อโหลดเสร็จ
   const zones = () => {
     const el = $('#pz'); if (!el || me !== run || !open.length) return;
@@ -335,7 +361,7 @@ async function demo() {
 }
 
 /* ---------- ฟอร์มเพิ่มรายการ ---------- */
-function txForm(fundId) {
+function txForm(fundId, type = 'buy') {
   let f = byId.get(fundId), navs = null, seq = 0;
   dlg.className = 'narrow';
   dlg.innerHTML = `<form><div class="bar"><h2>เพิ่มรายการ</h2></div>
@@ -372,7 +398,7 @@ function txForm(fundId) {
   };
   E.d.onchange = lookup;
   E.type.onchange = () => { $('#al', dlg).textContent = E.type.value === 'buy' ? 'จำนวนเงิน (บาท)' : 'จำนวนหน่วยที่ขาย'; lookup(); };
-  $('#cx', dlg).onclick = () => dlg.close(); if (f) lookup(); else E.fund.focus();
+  $('#cx', dlg).onclick = () => dlg.close(); E.type.value = type; if (type === 'sell') E.type.onchange(); if (f) lookup(); else E.fund.focus();
   form.onsubmit = async e => {
     e.preventDefault(); const err = $('.err', dlg), nav = Number(E.nav.value), a = Number(E.amt.value);
     if (!f) return err.textContent = 'เลือกกองทุนจากรายการที่ขึ้นมา';
