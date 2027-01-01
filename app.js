@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=mybggbd4';
-import { CRITERIA, score } from './scoring.js?v=mybggbd4';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mybggbd4';
-import { pickPlan } from './plan.js?v=mybggbd4';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mybggbd4';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mybggbd4';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mybggbd4';
-import { FACTORS, grahamOf, smoothAt } from './value.js?v=mybggbd4';
-import { BUSINESS } from './business.js?v=mybggbd4';
-import { View } from './gl3d.js?v=mybggbd4';
-import { sceneMesh } from './scene3d.js?v=mybggbd4';
-import { openGlobe } from './globe3d.js?v=mybggbd4';
-import { simItems, simList, simYield } from './sim.js?v=mybggbd4';
+import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=myclnj9v';
+import { CRITERIA, score } from './scoring.js?v=myclnj9v';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=myclnj9v';
+import { pickPlan } from './plan.js?v=myclnj9v';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=myclnj9v';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=myclnj9v';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=myclnj9v';
+import { FACTORS, grahamOf, smoothAt } from './value.js?v=myclnj9v';
+import { BUSINESS } from './business.js?v=myclnj9v';
+import { View } from './gl3d.js?v=myclnj9v';
+import { sceneMesh } from './scene3d.js?v=myclnj9v';
+import { openGlobe } from './globe3d.js?v=myclnj9v';
+import { simItems, simList, simYield } from './sim.js?v=myclnj9v';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 const SNAP = document.documentElement.dataset.snapshot === '1';
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mybggbd4').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=myclnj9v').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -580,7 +580,7 @@ function bindMap(box, groups, pick, unit = 'กอง') {
 }
 
 /* ---------- จำลองพอร์ต 4 โหมด ---------- */
-const V = { real: true, mode: 'fund', budget: 50e6, n: 10, div: true };
+const V = { real: true, mode: 'fund', budget: 250e6, n: 10, div: true };
 const MODES = { fund: ['กองทุน', 'fund'], fundWar: ['กองทุน(สงคราม)', 'fund'], stock: ['หุ้นทั่วโลก', 'stock'], stockWar: ['หุ้นทั่วโลก(สงคราม)', 'stock'] };
 async function simSection(me, real) {
   const buys = S.txs.filter(t => t.type === 'buy').map(t => ({ d: t.d, w: t.units * t.nav }));

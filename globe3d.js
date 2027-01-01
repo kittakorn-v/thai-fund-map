@@ -1,6 +1,6 @@
 // ลูกโลก 3D: แผ่นดินเป็นแผ่นนูน แท่งสูงตามจำนวน ป้ายธงเป็นปุ่มจริงวางทับภาพ
-import { Mesh, View } from './gl3d.js?v=mybggbd4';
-import { LAND, COORD } from './worldmap.js?v=mybggbd4';
+import { Mesh, View } from './gl3d.js?v=myclnj9v';
+import { LAND, COORD } from './worldmap.js?v=myclnj9v';
 const R = 2, rad = Math.PI / 180, dir = (lon, lat) => [Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad), Math.cos(lat * rad) * Math.cos(lon * rad)];
 function globeMesh(items, sel) {
   const m = new Mesh(), green = [.09, .42, .2, 0]; m.s(0, 0, 0, R, '#1c5fa8', 1, 72);
