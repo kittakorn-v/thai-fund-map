@@ -1,16 +1,16 @@
-import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=myclz4m5';
-import { CRITERIA, score } from './scoring.js?v=myclz4m5';
-import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=myclz4m5';
-import { pickPlan } from './plan.js?v=myclz4m5';
-import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=myclz4m5';
-import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=myclz4m5';
-import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=myclz4m5';
-import { FACTORS, grahamOf, smoothAt } from './value.js?v=myclz4m5';
-import { BUSINESS } from './business.js?v=myclz4m5';
-import { View } from './gl3d.js?v=myclz4m5';
-import { sceneMesh } from './scene3d.js?v=myclz4m5';
-import { openGlobe } from './globe3d.js?v=myclz4m5';
-import { simItems, simList, simYield } from './sim.js?v=myclz4m5';
+import { position, xirr, indexAt, chartShard, emaDays } from './metrics.js?v=mydvyrhy';
+import { CRITERIA, score } from './scoring.js?v=mydvyrhy';
+import { MISC, PLACES, placeOf, taxOf, special, baseName, splitOf, ZONES, zoneShare } from './classify.js?v=mydvyrhy';
+import { pickPlan } from './plan.js?v=mydvyrhy';
+import { landPath, layout, viewOf, nearest, COORD, W as MW, H as MH } from './worldmap.js?v=mydvyrhy';
+import { GROUPS, TECH, SECTORS, MARKETS, defaultWeights, scoreStocks, totalOf } from './stocks.js?v=mydvyrhy';
+import { WAR, WAR_TYPE, WAR_STOCK, WAR_FUND, warIn, warStock, warFund as warFundOf, warPass, spreadPick } from './war.js?v=mydvyrhy';
+import { FACTORS, grahamOf, smoothAt } from './value.js?v=mydvyrhy';
+import { BUSINESS } from './business.js?v=mydvyrhy';
+import { View } from './gl3d.js?v=mydvyrhy';
+import { sceneMesh } from './scene3d.js?v=mydvyrhy';
+import { openGlobe } from './globe3d.js?v=mydvyrhy';
+import { simItems, simList, simYield } from './sim.js?v=mydvyrhy';
 const warFund = f => warFundOf(f, cat.categories[f.cat]?.name);
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,9 +25,10 @@ const th = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'nu
 
 // โหมดเผยแพร่ (สร้างด้วย build-share.js): อ่านข้อมูลจากไฟล์ที่แนบมา ไม่มีเซิร์ฟเวอร์ พอร์ตดูได้อย่างเดียว
 const SNAP = document.documentElement.dataset.snapshot === '1';
+const ACCT = '024145'; // เลขบัญชีสมมติ ใช้แสดงผลเท่านั้น
 const REAL = SNAP ? 'พอร์ตของฉัน' : 'พอร์ตจริง'; // หน้าเผยแพร่เป็นพอร์ตจำลอง จึงไม่เรียกว่าพอร์ตจริง
 const files = new Map();
-const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=myclz4m5').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
+const file = n => { if (!files.has(n)) files.set(n, fetch(n + '?v=mydvyrhy').then(r => { if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ'); return r.json(); }).catch(e => { files.delete(n); throw e; })); return files.get(n); };
 async function snapApi(path, opt) {
   const u = new URL(path, 'http://x/'), p = u.pathname.slice(1), y = u.searchParams.get('years') || 3;
   if (p === 'catalog') { const [m, funds] = await Promise.all([file('meta.json'), file('funds.json')]); return { ...m, funds }; }
@@ -237,7 +238,7 @@ function boardHtml(hold, open, value) {
       <p class="small muted">${flag(h.id, true)} ${esc(catName(byId.get(h.id)?.cat))}</p><p class="small" data-n="${h.id}"></p>
       <div class="bkb"><button type="button" class="ch" data-f="${h.id}">ดูกราฟ</button>${SNAP ? '' : `<button type="button" class="by" data-tx="buy" data-id="${h.id}">Buy</button><button type="button" class="se" data-tx="sell" data-id="${h.id}">Sell</button>`}</div></div></div>`; };
   const txs = [...S.txs].sort((a, b) => b.d.localeCompare(a.d)), total = (id, t) => S.txs.filter(x => x.fund === id && x.type === t).reduce((a, x) => a + x.units * x.nav, 0);
-  return `<div class="bk" id="bk"><div class="bkt"><span><b>${SNAP ? 'พอร์ตจำลอง' : 'พอร์ตของฉัน'}</b> <span class="muted small">บาท</span></span><span class="r"><b>${nf(value)}</b><br>${sgn(up)} (${cost ? sg(up / cost, pc) : '–'})</span></div>
+  return `<div class="bk" id="bk"><div class="bkt"><span><b>${SNAP ? 'พอร์ตจำลอง' : 'พอร์ตของฉัน'}</b> <span class="muted small">บาท</span><br><span class="muted small">เลขบัญชี ${ACCT}</span></span><span class="r"><b>${nf(value)}</b><br>${sgn(up)} (${cost ? sg(up / cost, pc) : '–'})</span></div>
     <div class="bkn" role="group" aria-label="มุมมองพอร์ต">${[['p', 'Portfolio'], ['o', 'Order'], ['d', 'Deal Sum']].map(([k, n]) => `<button type="button" data-b="${k}">${n}</button>`).join('')}</div>
     <div data-bp="p"><div class="bks"><label>Sort by <select id="bs" aria-label="เรียงตาม">${BKS.map(([k, n]) => `<option value="${k}" ${BK.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button type="button" id="bd"></button><button type="button" id="bx"></button></div>
       <div class="bkr bkh"><span class="sy">Symbol</span><span>Avail Vol</span><span>Avg</span><span>Market</span><span>%U.PL</span></div><div id="bl">${open.map(row).join('') || '<p class="muted">ขายหมดแล้ว ไม่มีกองที่ถืออยู่</p>'}</div></div>
